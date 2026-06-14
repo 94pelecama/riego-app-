@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0f172a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Sistema de Riego</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:#0f172a;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+input,select,button,textarea{font-family:inherit;}
+select option{background:#1e293b;color:#e2e8f0;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:#0f172a;}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:2px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.spinner{width:36px;height:36px;border:3px solid #1e293b;border-top:3px solid #6366f1;border-radius:50%;animation:spin .8s linear infinite;}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:3000;padding:11px 20px;border-radius:10px;color:#fff;font-weight:600;font-size:13px;box-shadow:0 4px 24px rgba(0,0,0,.6);max-width:320px;width:90%;text-align:center;animation:fadeIn .3s ease;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px;overflow-y:auto;}
+.modal-card{background:#1e293b;border-radius:14px;padding:20px;width:100%;max-width:440px;border:1px solid #334155;max-height:90vh;overflow-y:auto;}
+.page{padding:14px;max-width:1100px;margin:0 auto;padding-bottom:90px;}
+.card{background:#1e293b;border-radius:12px;padding:14px;margin-bottom:14px;border:1px solid #334155;}
+.card-title{font-size:11px;font-weight:700;color:#64748b;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
+.kpi-card{background:#1e293b;border-radius:10px;padding:12px 14px;border:1px solid #334155;text-align:center;}
+.kpi-val{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;}
+.kpi-label{font-size:11px;color:#64748b;margin-top:2px;line-height:1.3;}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8;font-weight:600;}
+.inp{background:#0f172a;border:1px solid #334155;border-radius:7px;padding:9px 10px;color:#e2e8f0;font-size:14px;outline:none;width:100%;}
+.inp:focus{border-color:#6366f1;}
+.btn-primary{background:#6366f1;color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-weight:700;font-size:13px;}
+.btn-success{background:#16a34a;color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-weight:700;font-size:13px;}
+.btn-secondary{background:#334155;color:#e2e8f0;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-weight:600;font-size:13px;}
+.btn-danger{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-weight:700;font-size:13px;}
+.btn-ico{border:none;border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12px;margin-right:3px;}
+.btn-out{background:transparent;border:1px solid #475569;color:#94a3b8;padding:4px 10px;border-radius:7px;cursor:pointer;font-size:12px;}
+.badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;display:inline-block;}
+.chip{background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:4px 10px;border-radius:20px;font-size:12px;cursor:pointer;}
+.chip.active{background:#6366f1;color:#fff;border-color:#6366f1;}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{padding:7px 8px;text-align:left;color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase;border-bottom:1px solid #334155;background:#0f172a;}
+.tbl td{padding:7px 8px;border-bottom:1px solid #1e293b;}
+.bar-bg{background:#0f172a;border-radius:4px;height:8px;min-width:50px;}
+.bar-fill{height:100%;border-radius:4px;transition:width .3s;}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.pin-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:13px;cursor:pointer;font-size:18px;font-weight:700;}
+.pin-dot{width:42px;height:50px;background:#0f172a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid #334155;}
+.pin-dot.filled{border-color:#6366f1;}
+.header{background:#1e293b;border-bottom:1px solid #334155;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100;}
+.nav{background:#0f172a;border-bottom:1px solid #1e293b;display:flex;overflow-x:auto;position:sticky;top:57px;z-index:99;}
+.nav::-webkit-scrollbar{height:0;}
+.nav-tab{background:transparent;border:none;color:#64748b;padding:10px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;border-bottom:2px solid transparent;white-space:nowrap;min-width:48px;font-family:inherit;}
+.nav-tab.active{color:#818cf8;border-bottom:2px solid #6366f1;}
+.detail-tbl{width:100%;border-collapse:collapse;}
+.detail-tbl td{padding:7px 8px;border-bottom:1px solid #1e293b;font-size:13px;}
+.detail-tbl td:first-child{color:#64748b;font-size:12px;width:42%;}
+.detail-tbl td:last-child{font-weight:600;}
+.reset-info{margin-top:8px;padding:8px 12px;background:#082f49;border-radius:8px;font-size:12px;color:#7dd3fc;border:1px solid #0369a1;}
+.notif-dot{width:8px;height:8px;background:#ef4444;border-radius:50%;display:inline-block;animation:pulse 1.5s infinite;margin-left:4px;}
+.user-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#0f172a;border-radius:8px;margin-bottom:6px;border:1px solid #1e293b;}
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:3000;padding:20px;}
+.confirm-box{background:#1e293b;border-radius:12px;padding:22px;width:100%;max-width:320px;border:1px solid #dc2626;text-align:center;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// PWA Manifest
+const mdata={name:"Sistema de Riego",short_name:"Riego",start_url:".",display:"standalone",background_color:"#0f172a",theme_color:"#0f172a",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%230f172a'/%3E%3Ctext y='.9em' font-size='70' x='12'%3E%F0%9F%92%A7%3C/text%3E%3C/svg%3E",sizes:"512x512",type:"image/svg+xml"}]};
+const mb=new Blob([JSON.stringify(mdata)],{type:"application/json"});
+const ml=document.createElement("link");ml.rel="manifest";ml.href=URL.createObjectURL(mb);document.head.appendChild(ml);
+// Service Worker
+if('serviceWorker' in navigator){
+  const sw=`const C='riego-v2';self.addEventListener('install',e=>{self.skipWaiting();});self.addEventListener('activate',e=>{self.clients.claim();});self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>new Response('<h1>Sin conexión</h1>',{headers:{'Content-Type':'text/html'}})));});`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<!-- Firebase Realtime Database CDN -->
+<!-- Exportar Excel y Respaldo Drive -->
+<script>
+function exportarExcel(data,showToast){
+  try{
+    showToast("📊 Generando Excel...","warn");
+    const hoy=new Date().toISOString().slice(0,10);
+    let h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"/><style>th{background:#1e40af;color:white;padding:6px}td{padding:4px}h2{color:#1e3a8a;margin-top:20px}</style></head><body>';
+    function tbl(titulo,headers,rows){let t=`<h2>${titulo}</h2><table border="1"><tr>`;headers.forEach(h2=>t+=`<th>${h2}</th>`);t+="</tr>";rows.forEach(r=>{t+="<tr>";r.forEach(c=>t+=`<td>${c??""}</td>`);t+="</tr>";});return t+"</table><br/>";}
+    // TRAZABILIDAD primero (más importante)
+    const tod=new Date().toISOString().slice(0,10);
+    const trazRows=[];
+    Object.keys(data.mangueras||{}).forEach(eqtr=>{
+      const lr=(data.purgas||[]).filter(p=>p.eqtr===eqtr&&["purga","purga (pig)","instalación de flushing"].includes(p.tipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+      const dias=lr?Math.floor((new Date(tod)-new Date(lr.fecha))/86400000):null;
+      const estado=dias===null?"Sin datos":dias>30?"⚠️ Crítico":dias>20?"🟠 Alto":dias>10?"🟡 Medio":"✅ OK";
+      trazRows.push([eqtr,lr?lr.fecha:"—",lr?lr.tipo:"—",dias!==null?dias+"d":"—",estado,data.mangueras?.[eqtr]||0,lr?lr._usuario||"sistema":"—"]);
+    });
+    h+=tbl("TRAZABILIDAD — "+hoy,["EQ/TR","Última purga","Tipo","Días sin purgar","Estado","Mangueras sin riego","Registrado por"],trazRows);
+    // PURGAS
+    h+=tbl("PURGAS",["EQ/TR","Fecha","Tipo","Parcela","INHOFF","Promedio","Caudal Ini","Caudal Fin","Frecuencia","Mang. sin riego","Estado","Usuario","Fecha registro"],
+      (data.purgas||[]).map(p=>[p.eqtr||"",p.fecha||"",p.tipo||"",p.parcela||"",p.inhoff||"",p.promedio||"",p.caudal||"",p.caudal_final||"",p.frecuencia||"",p.mangueras_no_riego||0,p.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo",p._usuario||"sistema",p._ts?new Date(p._ts).toLocaleString("es-PE"):""]));
+    // MANGUERAS
+    h+=tbl("MANGUERAS SIN RIEGO",["EQ/TR","Mangueras sin riego"],Object.entries(data.mangueras||{}).map(([k,v])=>[k,v]));
+    // FLUSHING
+    h+=tbl("FLUSHING",["EQ/TR","F. Instalación","Tipo","Estado","F. Recojo","Obs.","Usuario"],
+      (data.flushing||[]).map(f=>[f.eqtr||"",f.fecha||"",f.tipo||"",f.recogido?"Recogido":"Instalado",f.fechaRecojo||"",f.obs||"",f._usuario||""]));
+    // RECOJO
+    h+=tbl("RECOJO MANGUERA",["EQ/TR","Fecha","Hectáreas","Paquetes","Estado","Obs.","Usuario"],
+      (data.recojo||[]).map(r=>[r.eqtr||"",r.fecha||"",r.hectareas||0,r.paquetes||0,r.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo",r.obs||"",r._usuario||""]));
+    // TENDIDO
+    h+=tbl("TENDIDO MANGUERA",["EQ/TR","Fecha","Hectáreas","Parcela","Estado","Obs.","Usuario"],
+      (data.tendido||[]).map(t=>[t.eqtr||"",t.fecha||"",t.hectareas||0,t.parcela||"",t.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo",t.obs||"",t._usuario||""]));
+    // C.U.
+    h+=tbl("EVALUACIÓN C.U.",["EQ/TR","Fecha","Manga Ref.","Revisados","Funcionando","C.U. %","Estado","Obs.","Usuario"],
+      (data.cu||[]).map(c=>[c.eqtr||"",c.fecha||"",c.mref||"",c.rev||0,c.func||0,c.cu||0,c.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo",c.obs||"",c._usuario||""]));
+    // REVISIONES
+    h+=tbl("REVISIONES MANGUERA",["EQ/TR","Fecha","Tipo","Cantidad","Mang. Pendientes","Parcelas pendientes","Estado","Usuario"],
+      (data.revisiones||[]).map(r=>[r.eqtr||"",r.fecha||"",r.tipo||"",r.tipo==="revisión de fugas"?"-"+(r.desc||0):r.tipo==="cero fugas"?"→0":"+"+(r.enc||0),r.pendientes_mang||0,r.pendientes_parcelas||"",r.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo",r._usuario||""]));
+    h+="</body></html>";
+    const blob=new Blob([h],{type:"application/vnd.ms-excel;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="Respaldo_Riego_"+hoy+".xls";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+    showToast("✅ Excel descargado. Súbelo a tu Google Drive.");
+  }catch(e){showToast("❌ Error: "+e.message,"error");console.error(e);}
+}
+
+async function backupGoogleSheets(data,showToast){
+  try{
+    if(!window.google||!window.google.accounts){showToast("❌ Usa Descargar Excel por ahora","error");return;}
+    showToast("🔄 Conectando con Google...","warn");
+    const token=await signInGoogle();
+    showToast("🔄 Subiendo a Drive...","warn");
+    const sid=await getOrCreateSpreadsheet(token);
+    const pRows=[["EQ/TR","Fecha","Tipo","Parcela","INHOFF","Promedio","Caudal Ini","Caudal Fin","Frecuencia","Mang.sin riego","Estado","Usuario"]];
+    (data.purgas||[]).forEach(p=>pRows.push([p.eqtr||"",p.fecha||"",p.tipo||"",p.parcela||"",p.inhoff||"",p.promedio||"",p.caudal||"",p.caudal_final||"",p.frecuencia||"",p.mangueras_no_riego||0,p.estado||"",p._usuario||""]));
+    await writeSheetData(token,sid,"Purgas",pRows);
+    const mRows=[["EQ/TR","Sin riego"]];Object.entries(data.mangueras||{}).forEach(([k,v])=>mRows.push([k,v]));
+    await writeSheetData(token,sid,"Mangueras",mRows);
+    showToast("✅ Subido a Google Drive!");
+    window.open("https://docs.google.com/spreadsheets/d/"+sid,"_blank");
+  }catch(e){showToast("❌ Error Drive: "+e.message+". Descarga el Excel.","error");}
+}
+</script>
+<!-- Google Identity + Sheets API -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js"></script>
+<script>
+const GOOGLE_CLIENT_ID="464896224617-0b6pfhp3dbjsssmbb3a2c43o8ulbkqp2.apps.googleusercontent.com";
+const SHEETS_SCOPE="https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
+window._gAuthToken=null;
+window._spreadsheetId=null;
+
+function initGoogleAuth(){
+  gapi.load("client",async()=>{
+    await gapi.client.init({
+      discoveryDocs:[
+        "https://sheets.googleapis.com/$discovery/rest?version=v4",
+        "https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"
+      ]
+    });
+    console.log("✅ Google API client listo");
+    window._gapiReady=true;
+    window.dispatchEvent(new Event("gapi-ready"));
+  });
+}
+window.addEventListener("load",()=>{
+  // Wait for gapi to be available
+  let attempts=0;
+  const tryInit=()=>{
+    if(window.gapi){initGoogleAuth();}
+    else if(attempts++<20){setTimeout(tryInit,500);}
+  };
+  setTimeout(tryInit,1000);
+});
+
+async function signInGoogle(){
+  return new Promise((resolve,reject)=>{
+    const client=google.accounts.oauth2.initTokenClient({
+      client_id:GOOGLE_CLIENT_ID,
+      scope:SHEETS_SCOPE,
+      callback:(resp)=>{
+        if(resp.error){reject(resp.error);return;}
+        window._gAuthToken=resp.access_token;
+        gapi.client.setToken({access_token:resp.access_token});
+        resolve(resp.access_token);
+      }
+    });
+    client.requestAccessToken();
+  });
+}
+
+async function getOrCreateSpreadsheet(token){
+  // Buscar si ya existe una hoja con ese nombre en Drive
+  const searchRes=await fetch(
+    "https://www.googleapis.com/drive/v3/files?q=name%3D'Respaldo+Riego+App'+and+mimeType%3D'application%2Fvnd.google-apps.spreadsheet'&spaces=drive",
+    {headers:{Authorization:"Bearer "+token}}
+  );
+  const searchData=await searchRes.json();
+  if(searchData.files&&searchData.files.length>0){
+    window._spreadsheetId=searchData.files[0].id;
+    return searchData.files[0].id;
+  }
+  // Crear nueva
+  const createRes=await fetch("https://sheets.googleapis.com/v4/spreadsheets",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      properties:{title:"Respaldo Riego App"},
+      sheets:[
+        {properties:{title:"Purgas"}},
+        {properties:{title:"Mangueras"}},
+        {properties:{title:"Flushing"}},
+        {properties:{title:"Recojo"}},
+        {properties:{title:"Tendido"}},
+        {properties:{title:"CU"}},
+        {properties:{title:"Revisiones"}},
+        {properties:{title:"Trazabilidad"}},
+      ]
+    })
+  });
+  const createData=await createRes.json();
+  window._spreadsheetId=createData.spreadsheetId;
+  return createData.spreadsheetId;
+}
+
+async function writeSheetData(token,spreadsheetId,sheetName,rows){
+  if(!rows||rows.length===0)return;
+  // Clear then write
+  await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetName)}!A1:Z10000:clear`,
+    {method:"POST",headers:{Authorization:"Bearer "+token}}
+  );
+  await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetName)}!A1?valueInputOption=RAW`,
+    {method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({values:rows})}
+  );
+}
+
+window._backupToSheets=async function(data,showToast){
+  try{
+    showToast("🔄 Conectando con Google Drive...","warn");
+    const token=await signInGoogle();
+    showToast("🔄 Preparando respaldo...","warn");
+    const spreadsheetId=await getOrCreateSpreadsheet(token);
+    const tod=new Date().toLocaleDateString("es-PE");
+
+    // PURGAS
+    const purgasRows=[
+      ["EQ/TR","Fecha","Tipo","Parcela","INHOFF","Promedio","Caudal Ini","Caudal Fin","Frecuencia","Mang. sin riego","Estado","Usuario","Fecha registro"]
+    ];
+    (data.purgas||[]).forEach(p=>purgasRows.push([
+      p.eqtr||"",p.fecha||"",p.tipo||"",p.parcela||"",p.inhoff||"",p.promedio||"",
+      p.caudal||"",p.caudal_final||"",p.frecuencia||"",p.mangueras_no_riego||0,
+      p.estado||"",p._usuario||"sistema",p._ts?new Date(p._ts).toLocaleString("es-PE"):""
+    ]));
+    await writeSheetData(token,spreadsheetId,"Purgas",purgasRows);
+
+    // MANGUERAS
+    const mangRows=[["EQ/TR","Mangueras sin riego"]];
+    Object.entries(data.mangueras||{}).forEach(([k,v])=>mangRows.push([k,v]));
+    await writeSheetData(token,spreadsheetId,"Mangueras",mangRows);
+
+    // FLUSHING
+    const flushRows=[["EQ/TR","Fecha instalación","Tipo","Estado","Fecha recojo","Días instalado","Observación","Usuario"]];
+    (data.flushing||[]).forEach(f=>flushRows.push([
+      f.eqtr||"",f.fecha||"",f.tipo||"",f.recogido?"Recogido":"Instalado",
+      f.fechaRecojo||"",f.fecha&&(f.fechaRecojo||tod)?Math.floor((new Date(f.fechaRecojo||tod)-new Date(f.fecha))/86400000):"",
+      f.obs||"",f._usuario||""
+    ]));
+    await writeSheetData(token,spreadsheetId,"Flushing",flushRows);
+
+    // RECOJO
+    const recojoRows=[["EQ/TR","Fecha","Hectáreas","Paquetes","Estado","Observación","Usuario"]];
+    (data.recojo||[]).forEach(r=>recojoRows.push([
+      r.eqtr||"",r.fecha||"",r.hectareas||0,r.paquetes||0,r.estado||"",r.obs||"",r._usuario||""
+    ]));
+    await writeSheetData(token,spreadsheetId,"Recojo",recojoRows);
+
+    // TENDIDO
+    const tendidoRows=[["EQ/TR","Fecha","Hectáreas","Parcela","Estado","Observación","Usuario"]];
+    (data.tendido||[]).forEach(t=>tendidoRows.push([
+      t.eqtr||"",t.fecha||"",t.hectareas||0,t.parcela||"",t.estado||"",t.obs||"",t._usuario||""
+    ]));
+    await writeSheetData(token,spreadsheetId,"Tendido",tendidoRows);
+
+    // C.U.
+    const cuRows=[["EQ/TR","Fecha","Manga Ref.","Revisados","Funcionando","C.U. %","Estado","Observación","Usuario"]];
+    (data.cu||[]).forEach(c=>cuRows.push([
+      c.eqtr||"",c.fecha||"",c.mref||"",c.rev||0,c.func||0,c.cu||0,c.estado||"",c.obs||"",c._usuario||""
+    ]));
+    await writeSheetData(token,spreadsheetId,"CU",cuRows);
+
+    // REVISIONES MANGUERA
+    const revRows=[["EQ/TR","Fecha","Tipo","Cantidad","Mang. Pendientes","Parcelas pendientes","Estado","Usuario"]];
+    (data.revisiones||[]).forEach(r=>revRows.push([
+      r.eqtr||"",r.fecha||"",r.tipo||"",
+      r.tipo==="revisión de fugas"?"-"+(r.desc||0):"+"+(r.enc||0),
+      r.pendientes_mang||0,r.pendientes_parcelas||"",r.estado||"",r._usuario||""
+    ]));
+    await writeSheetData(token,spreadsheetId,"Revisiones",revRows);
+
+    // TRAZABILIDAD
+    const hoy=new Date().toISOString().slice(0,10);
+    const trazRows=[["EQ/TR","Última purga","Tipo","Días sin purgar","Estado","Mangueras sin riego","En agoste"]];
+    const allEqtr=Object.keys(data.mangueras||{});
+    allEqtr.forEach(eqtr=>{
+      const resets=(data.purgas||[]).filter(p=>p.eqtr===eqtr&&["purga","purga (pig)","instalación de flushing"].includes(p.tipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+      const lr=resets[0];
+      const dias=lr?Math.floor((new Date(hoy)-new Date(lr.fecha))/86400000):null;
+      const estado=dias===null?"Sin datos":dias>30?"⚠️ Crítico":dias>20?"🟠 Alto":dias>10?"🟡 Medio":"✅ OK";
+      trazRows.push([
+        eqtr, lr?lr.fecha:"—", lr?lr.tipo:"—",
+        dias!==null?dias:"—", estado,
+        data.mangueras?.[eqtr]||0,
+        (data.agoste||[]).includes(eqtr)?"Sí":"No"
+      ]);
+    });
+    await writeSheetData(token,spreadsheetId,"Trazabilidad",trazRows);
+
+    showToast("✅ Respaldo guardado en Google Drive!");
+    // Abrir la hoja
+    window.open(`https://docs.google.com/spreadsheets/d/${spreadsheetId}`,"_blank");
+  }catch(e){
+    console.error("Backup error:",e);
+    showToast("❌ Error: "+e.message,"error");
+  }
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyDVxFuoR8cfuqa-JrqkaL0w82GNdKIqa3E",
+  authDomain:"riego-app-2a2d6.firebaseapp.com",
+  databaseURL:"https://riego-app-2a2d6-default-rtdb.firebaseio.com",
+  projectId:"riego-app-2a2d6",
+  storageBucket:"riego-app-2a2d6.firebasestorage.app",
+  messagingSenderId:"624994284966",
+  appId:"1:624994284966:web:8fdd7a7cc8ec0c41398b67"
+};
+const fbApp=firebase.initializeApp(firebaseConfig);
+const fbDB=firebase.database();
+const fbAuth=firebase.auth();
+window._fbDB=fbDB;
+window._fbAuth=fbAuth;
+window._ADMIN_EMAIL="94pelecama@gmail.com";
+window._fbReady=true;
+window.dispatchEvent(new Event("fb-ready"));
+console.log("✅ Firebase Auth + Realtime Database listo");
+</script>
+
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef}=React;
+
+// ════════════════════════════════════════════
+// ANTHROPIC API — sincronización via Claude
+// ════════════════════════════════════════════
+async function callClaude(systemPrompt, userMsg){
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        system:systemPrompt,
+        messages:[{role:"user",content:userMsg}]
+      })
+    });
+    const d=await r.json();
+    return d.content?.[0]?.text||"";
+  }catch(e){return null;}
+}
+
+// ════════════════════════════════════════════
+// DATOS INICIALES
+// ════════════════════════════════════════════
+const INIT_MANG={"9.1":0,"9.2":0,"9.3":0,"9.4":0,"9.5":0,"10.1":0,"10.2":0,"10.3":0,"10.4":0,"10.5":0,"11.1":0,"11.2":0,"11.3":0,"11.4":0,"11.5":0,"12.1":0,"12.2":0,"12.3":0,"12.4":9,"12.5":0,"13.1":0,"13.2":0,"13.3":0,"13.4":0,"13.5":0,"14.1":0,"14.2":0,"14.3":0,"14.4":0,"14.5":0,"15.1":0,"15.2":0,"15.3":0,"15.4":0,"15.5":0,"16.1":0,"16.2":0,"16.3":15,"16.4":0,"16.5":13,"17.1":0,"17.2":18,"17.3":20,"17.4":0,"17.5":0,"18.1":0,"18.2":0,"18.3":0,"18.4":5,"18.5":55,"19.1":0,"19.2":0,"19.3":0,"19.4":0,"19.5":0,"20.1":0,"20.2":0,"20.3":0,"20.4":0,"20.5":0};
+const ALL_EQTR=Object.keys(INIT_MANG);
+const RESET_TIPOS=["purga","purga (pig)","instalación de flushing"];
+
+const INIT_PURGAS=[{"id":"x1","eqtr":"9.3","fecha":"2026-01-20","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":523,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x2","eqtr":"12.1","fecha":"2026-01-03","tipo":"purga","parcela":"9","inhoff":"150ml","promedio":"","caudal":266,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x3","eqtr":"10.1","fecha":"2026-01-05","tipo":"purga","parcela":"12","inhoff":"70ml","promedio":"167.5ml","caudal":372,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x4","eqtr":"10.2","fecha":"2026-01-05","tipo":"purga","parcela":"19","inhoff":"450ml","promedio":"2952.72ml","caudal":533,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x5","eqtr":"12.4","fecha":"2026-01-05","tipo":"purga","parcela":"37","inhoff":"470ml","promedio":"358.7ml","caudal":269,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x6","eqtr":"20.5","fecha":"2026-01-06","tipo":"purga","parcela":"26","inhoff":"100ml","promedio":"82.14ml","caudal":248,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x7","eqtr":"15.3","fecha":"2026-01-09","tipo":"purga","parcela":"26","inhoff":"120ml","promedio":"115.45ml","caudal":341,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x8","eqtr":"15.4","fecha":"2026-01-09","tipo":"purga","parcela":"39","inhoff":"190ml","promedio":"130ml","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x9","eqtr":"17.1","fecha":"2026-01-09","tipo":"purga","parcela":"1","inhoff":"260ml","promedio":"222.5ml","caudal":541,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x10","eqtr":"17.2","fecha":"2026-01-09","tipo":"purga","parcela":"26","inhoff":"90ml","promedio":"100.2ml","caudal":510,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x11","eqtr":"11.1","fecha":"2026-01-12","tipo":"purga","parcela":"10","inhoff":"380ml","promedio":"295ml","caudal":381,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x12","eqtr":"11.2","fecha":"2026-01-12","tipo":"purga","parcela":"20","inhoff":"30ml","promedio":"39.7ml","caudal":400,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x13","eqtr":"17.4","fecha":"2026-01-12","tipo":"purga","parcela":"45","inhoff":"300ml","promedio":"178.1ml","caudal":464,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x14","eqtr":"11.4","fecha":"2026-01-27","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":512,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x15","eqtr":"12.2","fecha":"2026-01-13","tipo":"purga","parcela":"20","inhoff":"480ml","promedio":"312ml","caudal":374,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x16","eqtr":"12.3","fecha":"2026-01-13","tipo":"purga","parcela":"30","inhoff":"170ml","promedio":"104ml","caudal":367,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x17","eqtr":"13.2","fecha":"2026-01-13","tipo":"purga","parcela":"17","inhoff":"360ml","promedio":"289ml","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x18","eqtr":"14.2","fecha":"2026-01-13","tipo":"purga","parcela":"17","inhoff":"200ml","promedio":"257.27ml","caudal":414,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x19","eqtr":"14.4","fecha":"2026-01-13","tipo":"purga","parcela":"40","inhoff":"130ml","promedio":"124.81ml","caudal":454,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x20","eqtr":"14.5","fecha":"2026-01-13","tipo":"purga","parcela":"50","inhoff":"200ml","promedio":"155.8ml","caudal":405,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x21","eqtr":"18.5","fecha":"2026-01-16","tipo":"purga","parcela":"54","inhoff":"96ml","promedio":"193.73ml","caudal":590,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x22","eqtr":"13.1","fecha":"2026-01-17","tipo":"purga","parcela":"10","inhoff":"180ml","promedio":"159ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x23","eqtr":"13.5","fecha":"2026-01-17","tipo":"purga","parcela":"55","inhoff":"58ml","promedio":"68ml","caudal":455,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x24","eqtr":"19.3","fecha":"2026-01-17","tipo":"purga","parcela":"22","inhoff":"140ml","promedio":"146.5ml","caudal":512,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x25","eqtr":"14.3","fecha":"2026-01-10","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":366,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x26","eqtr":"19.5","fecha":"2026-01-17","tipo":"purga","parcela":"50","inhoff":"100ml","promedio":"130.9ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x27","eqtr":"10.3","fecha":"2026-01-20","tipo":"purga","parcela":"26","inhoff":"50ml","promedio":"41ml","caudal":385,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x28","eqtr":"10.5","fecha":"2026-01-20","tipo":"purga","parcela":"51","inhoff":"30ml","promedio":"102ml","caudal":435,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x29","eqtr":"15.1","fecha":"2026-01-22","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":480,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x30","eqtr":"15.1","fecha":"2026-01-20","tipo":"purga","parcela":"11","inhoff":"01ml","promedio":"01ml","caudal":483,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x31","eqtr":"16.2","fecha":"2026-01-21","tipo":"purga","parcela":"20","inhoff":"12ml","promedio":"31.8ml","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x32","eqtr":"19.4","fecha":"2026-01-21","tipo":"purga","parcela":"39","inhoff":"120ml","promedio":"168.6ml","caudal":498,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x33","eqtr":"20.2","fecha":"2026-01-21","tipo":"purga","parcela":"7","inhoff":"120ml","promedio":"95ml","caudal":237,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x34","eqtr":"20.3","fecha":"2026-01-21","tipo":"purga","parcela":"12","inhoff":"80ml","promedio":"55.5ml","caudal":260,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x35","eqtr":"16.2","fecha":"2026-01-26","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":523,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x36","eqtr":"16.5","fecha":"2026-01-22","tipo":"purga","parcela":"45","inhoff":"90ml","promedio":"41.3ml","caudal":346,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x37","eqtr":"9.3","fecha":"2026-01-23","tipo":"purga","parcela":"30","inhoff":"68ml","promedio":"19.7ml","caudal":543,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x38","eqtr":"9.4","fecha":"2026-01-23","tipo":"purga","parcela":"40","inhoff":"180ml","promedio":"133.45ml","caudal":454,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x39","eqtr":"17.3","fecha":"2026-01-24","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":496,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x40","eqtr":"9.5","fecha":"2026-01-23","tipo":"purga","parcela":"44","inhoff":"60ml","promedio":"199.2ml","caudal":396,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x41","eqtr":"15.2","fecha":"2026-01-24","tipo":"purga","parcela":"14","inhoff":"00ml","promedio":"0ml","caudal":442,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x42","eqtr":"15.5","fecha":"2026-01-24","tipo":"purga","parcela":"47","inhoff":"01ml","promedio":"31.5ml","caudal":386,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x43","eqtr":"18.2","fecha":"2026-01-24","tipo":"purga","parcela":"12","inhoff":"320ml","promedio":"274.5ml","caudal":466,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x44","eqtr":"18.3","fecha":"2026-01-24","tipo":"purga","parcela":"21","inhoff":"62ml","promedio":"39.3ml","caudal":494,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x45","eqtr":"17.5","fecha":"2026-01-26","tipo":"purga","parcela":"50","inhoff":"28ml","promedio":"18.22ml","caudal":574,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x46","eqtr":"20.1","fecha":"2026-01-26","tipo":"purga","parcela":"4","inhoff":"180ml","promedio":"11.25ml","caudal":294,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x47","eqtr":"20.4","fecha":"2026-01-26","tipo":"purga","parcela":"19","inhoff":"19ml","promedio":"50ml","caudal":221,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x48","eqtr":"18.4","fecha":"2026-01-27","tipo":"purga","parcela":"32","inhoff":"25ml","promedio":"19.2ml","caudal":505,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x49","eqtr":"19.1","fecha":"2026-01-27","tipo":"purga","parcela":"4","inhoff":"35ml","promedio":"19.8ml","caudal":521,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x50","eqtr":"10.1","fecha":"2026-01-29","tipo":"purga","parcela":"9","inhoff":"160ml","promedio":"86.3ml","caudal":434,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x51","eqtr":"10.2","fecha":"2026-01-29","tipo":"purga","parcela":"16","inhoff":"190ml","promedio":"124.54ml","caudal":547,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x52","eqtr":"10.4","fecha":"2026-01-29","tipo":"purga","parcela":"34","inhoff":"170ml","promedio":"75.5ml","caudal":432,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x53","eqtr":"20.4","fecha":"2026-01-08","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":213,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x54","eqtr":"13.3","fecha":"2026-01-29","tipo":"purga","parcela":"28","inhoff":"250ml","promedio":"111.81ml","caudal":345,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x55","eqtr":"13.4","fecha":"2026-01-29","tipo":"purga","parcela":"44","inhoff":"80ml","promedio":"56.6ml","caudal":389,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x56","eqtr":"20.5","fecha":"2026-02-03","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":273,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x57","eqtr":"13.1","fecha":"2026-02-04","tipo":"purga","parcela":"1","inhoff":"80ml","promedio":"44.54ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x58","eqtr":"13.2","fecha":"2026-02-04","tipo":"purga","parcela":"19","inhoff":"80ml","promedio":"41.81ml","caudal":484,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x59","eqtr":"13.5","fecha":"2026-02-04","tipo":"purga","parcela":"53","inhoff":"40ml","promedio":"19.63ml","caudal":417,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x60","eqtr":"17.1","fecha":"2026-02-05","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":553,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x61","eqtr":"19.3","fecha":"2026-02-05","tipo":"purga","parcela":"27","inhoff":"125ml","promedio":"72ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x62","eqtr":"19.4","fecha":"2026-02-05","tipo":"purga","parcela":"40","inhoff":"135ml","promedio":"70,5ml","caudal":500,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x63","eqtr":"19.5","fecha":"2026-02-05","tipo":"purga","parcela":"48","inhoff":"150ml","promedio":"72ml","caudal":555,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x64","eqtr":"12.1","fecha":"2026-02-06","tipo":"purga","parcela":"4","inhoff":"220ml","promedio":"86ml","caudal":359,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x65","eqtr":"12.2","fecha":"2026-02-06","tipo":"purga","parcela":"11","inhoff":"250ml","promedio":"149,5ml","caudal":325,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x66","eqtr":"12.3","fecha":"2026-02-06","tipo":"purga","parcela":"29","inhoff":"200ml","promedio":"112,2ml","caudal":370,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x67","eqtr":"12.4","fecha":"2026-02-07","tipo":"purga","parcela":"38","inhoff":"250ml","promedio":"141,8ml","caudal":317,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x68","eqtr":"12.5","fecha":"2026-02-07","tipo":"purga","parcela":"46","inhoff":"120ml","promedio":"57ml","caudal":493,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x69","eqtr":"10.2","fecha":"2026-02-11","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":592,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x70","eqtr":"14.2","fecha":"2026-02-12","tipo":"purga","parcela":"15","inhoff":"290ml","promedio":"193,63ml","caudal":405,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x71","eqtr":"14.3","fecha":"2026-02-12","tipo":"purga","parcela":"24","inhoff":"150ml","promedio":"60,9ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x72","eqtr":"14.4","fecha":"2026-02-12","tipo":"purga","parcela":"35","inhoff":"220ml","promedio":"83,45ml","caudal":451,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x73","eqtr":"18.5","fecha":"2026-02-12","tipo":"purga","parcela":"51","inhoff":"190ml","promedio":"81,6ml","caudal":573,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x74","eqtr":"17.2","fecha":"2026-02-16","tipo":"purga","parcela":"22","inhoff":"240ml","promedio":"103ml","caudal":558,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x75","eqtr":"17.3","fecha":"2026-02-16","tipo":"purga","parcela":"33","inhoff":"14ml","promedio":"68ml","caudal":525,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x76","eqtr":"17.4","fecha":"2026-02-16","tipo":"purga","parcela":"42","inhoff":"200ml","promedio":"90ml","caudal":508,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x77","eqtr":"15.3","fecha":"2026-02-18","tipo":"purga","parcela":"27","inhoff":"170ml","promedio":"96,81ml","caudal":545,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x78","eqtr":"10.4","fecha":"2026-02-19","tipo":"purga","parcela":"34","inhoff":"180ml","promedio":"101,8ml","caudal":322,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x79","eqtr":"10.3","fecha":"2026-02-19","tipo":"purga","parcela":"31","inhoff":"200ml","promedio":"139,2ml","caudal":373,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x80","eqtr":"10.5","fecha":"2026-02-21","tipo":"purga","parcela":"46","inhoff":"350ml","promedio":"147ml","caudal":475,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x81","eqtr":"15.4","fecha":"2026-02-23","tipo":"purga","parcela":"42","inhoff":"430ml","promedio":"211,81ml","caudal":344,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x82","eqtr":"20.1","fecha":"2026-02-24","tipo":"purga","parcela":"3","inhoff":"70ml","promedio":"48,75ml","caudal":292,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x83","eqtr":"20.2","fecha":"2026-02-24","tipo":"purga","parcela":"8","inhoff":"100ml","promedio":"71,25ml","caudal":292,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x84","eqtr":"20.3","fecha":"2026-02-24","tipo":"purga","parcela":"9","inhoff":"60ml","promedio":"50ml","caudal":263,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x85","eqtr":"14.1","fecha":"2026-02-26","tipo":"purga (pig)","parcela":"","inhoff":"-------","promedio":"","caudal":440,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x86","eqtr":"20.4","fecha":"2026-02-27","tipo":"purga","parcela":"18","inhoff":"40ml","promedio":"25,83ml","caudal":240,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x87","eqtr":"20.5","fecha":"2026-02-27","tipo":"purga","parcela":"23","inhoff":"40ml","promedio":"25ml","caudal":274,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x88","eqtr":"9.3","fecha":"2026-02-28","tipo":"purga","parcela":"25","inhoff":"260ml","promedio":"148ml","caudal":539,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x89","eqtr":"9.4","fecha":"2026-02-28","tipo":"purga","parcela":"35","inhoff":"290ml","promedio":"109,09ml","caudal":523,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x90","eqtr":"9.5","fecha":"2026-02-28","tipo":"purga","parcela":"49","inhoff":"390ml","promedio":"135,38ml","caudal":437,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x91","eqtr":"13.3","fecha":"2026-03-02","tipo":"purga","parcela":"24","inhoff":"02ml","promedio":"1,36ml","caudal":410,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x92","eqtr":"13.4","fecha":"2026-03-02","tipo":"purga","parcela":"35","inhoff":"02ml","promedio":"1,45ml","caudal":362,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x93","eqtr":"11.1","fecha":"2026-03-03","tipo":"purga","parcela":"9","inhoff":"600ml","promedio":"258ml","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x94","eqtr":"11.2","fecha":"2026-03-03","tipo":"purga","parcela":"16","inhoff":"280ml","promedio":"130,6ml","caudal":539,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x95","eqtr":"13.5","fecha":"2026-03-04","tipo":"purga","parcela":"54","inhoff":"65ml","promedio":"24,63ml","caudal":439,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x96","eqtr":"18.2","fecha":"2026-03-06","tipo":"purga","parcela":"17","inhoff":"450ml","promedio":"230ml","caudal":455,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x97","eqtr":"18.3","fecha":"2026-03-06","tipo":"purga","parcela":"30","inhoff":"125ml","promedio":"100.2ml","caudal":488,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x98","eqtr":"12.1","fecha":"2026-03-09","tipo":"purga","parcela":"3","inhoff":"145ml","promedio":"58,7ml","caudal":400,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x99","eqtr":"12.2","fecha":"2026-03-09","tipo":"purga","parcela":"13","inhoff":"130ml","promedio":"72ml","caudal":378,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x100","eqtr":"12.3","fecha":"2026-03-09","tipo":"purga","parcela":"27","inhoff":"150ml","promedio":"66.6ml","caudal":345,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x101","eqtr":"11.3","fecha":"2026-03-09","tipo":"purga","parcela":"22","inhoff":"150ml","promedio":"82ml","caudal":572,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x102","eqtr":"11.4","fecha":"2026-03-09","tipo":"purga","parcela":"40","inhoff":"250ml","promedio":"126,5ml","caudal":547,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x103","eqtr":"15.1","fecha":"2026-03-10","tipo":"purga","parcela":"12","inhoff":"01ml","promedio":"0,66ml","caudal":516,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x104","eqtr":"15.2","fecha":"2026-03-10","tipo":"purga","parcela":"23","inhoff":"02ml","promedio":"0,7ml","caudal":435,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x105","eqtr":"15.5","fecha":"2026-03-10","tipo":"purga","parcela":"52","inhoff":"10ml","promedio":"3.05ml","caudal":419,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x106","eqtr":"9.1","fecha":"2023-03-16","tipo":"purga","parcela":"7","inhoff":"100ml","promedio":"54,5ml","caudal":451,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x107","eqtr":"10.4","fecha":"2023-03-17","tipo":"purga","parcela":"40","inhoff":"150ml","promedio":"84,5ml","caudal":389,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x108","eqtr":"10.3","fecha":"2023-03-17","tipo":"purga","parcela":"28","inhoff":"80ml","promedio":"53,8ml","caudal":417,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x109","eqtr":"9.2","fecha":"2023-03-18","tipo":"purga","parcela":"13","inhoff":"600ml","promedio":"207ml","caudal":510,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x110","eqtr":"14.4","fecha":"2026-03-18","tipo":"purga","parcela":"","inhoff":"","promedio":"","caudal":444,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x111","eqtr":"14.3","fecha":"2026-03-23","tipo":"purga","parcela":"","inhoff":"","promedio":"","caudal":491,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x112","eqtr":"17.5","fecha":"2026-03-23","tipo":"purga","parcela":"51","inhoff":"250ml","promedio":"161,1ml","caudal":373,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x113","eqtr":"17.1","fecha":"2026-03-23","tipo":"purga","parcela":"7","inhoff":"360ml","promedio":"251,8ml","caudal":547,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x114","eqtr":"20.4","fecha":"2026-03-23","tipo":"purga","parcela":"13","inhoff":"20ml","promedio":"4,7ml","caudal":233,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x115","eqtr":"20.5","fecha":"2026-03-23","tipo":"purga","parcela":"20","inhoff":"30ml","promedio":"18,8ml","caudal":237,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x116","eqtr":"12.5","fecha":"2026-03-23","tipo":"purga","parcela":"46","inhoff":"135ml","promedio":"116,5ml","caudal":478,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x117","eqtr":"10.1","fecha":"2026-03-24","tipo":"purga","parcela":"5","inhoff":"310ml","promedio":"210ml","caudal":529,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x118","eqtr":"10.2","fecha":"2026-03-24","tipo":"purga","parcela":"21","inhoff":"220ml","promedio":"172ml","caudal":549,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x119","eqtr":"12.4","fecha":"2026-03-24","tipo":"purga","parcela":"37","inhoff":"200ml","promedio":"121,25ml","caudal":226,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x120","eqtr":"16.2","fecha":"2026-03-24","tipo":"purga","parcela":"15","inhoff":"400ml","promedio":"157ml","caudal":510,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x121","eqtr":"16.5","fecha":"2026-03-24","tipo":"purga","parcela":"42","inhoff":"70ml","promedio":"57,5ml","caudal":350,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x122","eqtr":"19.3","fecha":"2026-03-24","tipo":"purga","parcela":"25","inhoff":"400ml","promedio":"228ml","caudal":513,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x123","eqtr":"19.4","fecha":"2026-03-24","tipo":"purga","parcela":"35","inhoff":"200ml","promedio":"162ml","caudal":516,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x124","eqtr":"19.5","fecha":"2026-03-24","tipo":"purga","parcela":"45","inhoff":"280ml","promedio":"174ml","caudal":512,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x125","eqtr":"15.3","fecha":"2026-03-26","tipo":"purga","parcela":"30","inhoff":"180ml","promedio":"114,54ml","caudal":582,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x126","eqtr":"15.4","fecha":"2026-03-26","tipo":"purga","parcela":"43","inhoff":"460ml","promedio":"25,4ml","caudal":370,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x127","eqtr":"17.2","fecha":"2026-03-26","tipo":"purga","parcela":"22","inhoff":"550ml","promedio":"274ml","caudal":533,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x128","eqtr":"17.3","fecha":"2026-03-26","tipo":"purga","parcela":"36","inhoff":"300ml","promedio":"238ml","caudal":491,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x129","eqtr":"17.4","fecha":"2026-03-26","tipo":"purga","parcela":"44","inhoff":"180ml","promedio":"127,72ml","caudal":489,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x130","eqtr":"18.4","fecha":"2026-03-26","tipo":"purga","parcela":"32","inhoff":"600ml","promedio":"308ml","caudal":470,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x131","eqtr":"10.5","fecha":"2026-03-27","tipo":"purga","parcela":"","inhoff":"","promedio":"","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x132","eqtr":"11.5","fecha":"2026-03-27","tipo":"purga","parcela":"44","inhoff":"105ml","promedio":"68,46ml","caudal":421,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x133","eqtr":"19.1","fecha":"2026-03-27","tipo":"purga","parcela":"4","inhoff":"520ml","promedio":"300ml","caudal":508,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x134","eqtr":"20.1","fecha":"2026-03-27","tipo":"purga","parcela":"2","inhoff":"80ml","promedio":"55ml","caudal":277,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x135","eqtr":"20.2","fecha":"2026-03-27","tipo":"purga","parcela":"5","inhoff":"180ml","promedio":"137,5ml","caudal":360,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x136","eqtr":"20.3","fecha":"2026-03-27","tipo":"purga","parcela":"12","inhoff":"180ml","promedio":"157,5ml","caudal":259,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x137","eqtr":"18.5","fecha":"2026-03-28","tipo":"purga","parcela":"45","inhoff":"560ml","promedio":"162,33ml","caudal":535,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x138","eqtr":"16.1","fecha":"2026-03-30","tipo":"purga","parcela":"7","inhoff":"750ml","promedio":"316ml","caudal":346,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x139","eqtr":"16.3","fecha":"2026-03-30","tipo":"purga","parcela":"26","inhoff":"240ml","promedio":"113,5ml","caudal":455,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x140","eqtr":"16.4","fecha":"2026-03-30","tipo":"purga","parcela":"31","inhoff":"400ml","promedio":"198ml","caudal":421,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x141","eqtr":"11.2","fecha":"2026-03-31","tipo":"purga","parcela":"18","inhoff":"150ml","promedio":"69,5ml","caudal":553,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x142","eqtr":"11.3","fecha":"2026-03-31","tipo":"purga","parcela":"29","inhoff":"150ml","promedio":"85,5ml","caudal":553,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x143","eqtr":"11.4","fecha":"2026-03-31","tipo":"purga","parcela":"40","inhoff":"200ml","promedio":"103ml","caudal":510,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x144","eqtr":"9.3","fecha":"2026-03-31","tipo":"purga","parcela":"21","inhoff":"120ml","promedio":"82ml","caudal":508,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x145","eqtr":"9.4","fecha":"2026-03-31","tipo":"purga","parcela":"36","inhoff":"280ml","promedio":"158ml","caudal":535,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x146","eqtr":"9.5","fecha":"2026-03-31","tipo":"purga","parcela":"50","inhoff":"250ml","promedio":"162ml","caudal":441,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x147","eqtr":"10.1","fecha":"2026-04-06","tipo":"purga","parcela":"4","inhoff":"62ml","promedio":"32.66ml","caudal":543,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x148","eqtr":"10.3","fecha":"2026-04-06","tipo":"purga","parcela":"25","inhoff":"120ml","promedio":"66ml","caudal":409,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x149","eqtr":"11.4","fecha":"2026-04-06","tipo":"purga","parcela":"38","inhoff":"210ml","promedio":"95.5ml","caudal":380,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x150","eqtr":"12.1","fecha":"2026-04-07","tipo":"purga","parcela":"10","inhoff":"300ml","promedio":"127ml","caudal":396,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x151","eqtr":"12.2","fecha":"2026-04-07","tipo":"purga","parcela":"11","inhoff":"400ml","promedio":"172ml","caudal":364,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x152","eqtr":"12.3","fecha":"2026-04-07","tipo":"purga","parcela":"21","inhoff":"110ml","promedio":"90.5ml","caudal":342,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x153","eqtr":"17.1","fecha":"2026-04-09","tipo":"purga","parcela":"6","inhoff":"80ml","promedio":"56.06ml","caudal":520,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x154","eqtr":"10.2","fecha":"2026-04-10","tipo":"purga","parcela":"13","inhoff":"05ml","promedio":"3.45ml","caudal":555,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x155","eqtr":"17.1","fecha":"2026-04-10","tipo":"purga","parcela":"4","inhoff":"22ml","promedio":"12ml","caudal":527,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x156","eqtr":"11.1","fecha":"2026-04-11","tipo":"purga","parcela":"3","inhoff":"460ml","promedio":"359.09ml","caudal":470,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x157","eqtr":"18.2","fecha":"2026-04-11","tipo":"purga","parcela":"13","inhoff":"200ml","promedio":"165ml","caudal":412,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x158","eqtr":"18.3","fecha":"2026-04-11","tipo":"purga","parcela":"23","inhoff":"400ml","promedio":"215ml","caudal":428,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x159","eqtr":"13.1","fecha":"2026-04-13","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":514,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x160","eqtr":"20.1","fecha":"2026-04-14","tipo":"purga","parcela":"1","inhoff":"220ml","promedio":"137.5ml","caudal":255,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x161","eqtr":"20.2","fecha":"2026-04-14","tipo":"purga","parcela":"5","inhoff":"100ml","promedio":"85ml","caudal":234,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x162","eqtr":"20.3","fecha":"2026-04-14","tipo":"purga","parcela":"9","inhoff":"80ml","promedio":"55ml","caudal":253,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x163","eqtr":"20.4","fecha":"2026-04-14","tipo":"purga","parcela":"13","inhoff":"180ml","promedio":"68.3ml","caudal":223,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x164","eqtr":"20.5","fecha":"2026-04-14","tipo":"purga","parcela":"21","inhoff":"110ml","promedio":"77.2ml","caudal":250,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x165","eqtr":"18.1","fecha":"2026-04-14","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":369,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x166","eqtr":"19.2","fecha":"2026-04-14","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":618,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x167","eqtr":"9.1","fecha":"2026-04-15","tipo":"purga","parcela":"10","inhoff":"180ml","promedio":"98.5ml","caudal":478,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x168","eqtr":"9.2","fecha":"2026-04-15","tipo":"purga","parcela":"11","inhoff":"200ml","promedio":"141ml","caudal":510,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x169","eqtr":"17.2","fecha":"2026-04-15","tipo":"purga","parcela":"21","inhoff":"180ml","promedio":"108ml","caudal":512,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x170","eqtr":"17.5","fecha":"2026-04-15","tipo":"purga","parcela":"49","inhoff":"150ml","promedio":"92.2ml","caudal":362,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x171","eqtr":"15.3","fecha":"2026-04-16","tipo":"purga","parcela":"34","inhoff":"240ml","promedio":"114.5ml","caudal":521,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x172","eqtr":"15.5","fecha":"2026-04-17","tipo":"purga","parcela":"43","inhoff":"150ml","promedio":"82.9ml","caudal":328,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x173","eqtr":"16.2","fecha":"2026-04-20","tipo":"purga","parcela":"19","inhoff":"120ml","promedio":"38.2ml","caudal":457,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x174","eqtr":"16.5","fecha":"2026-04-20","tipo":"purga","parcela":"45","inhoff":"150ml","promedio":"73.7ml","caudal":311,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x175","eqtr":"17.1","fecha":"2026-04-20","tipo":"purga","parcela":"14","inhoff":"75ml","promedio":"38,87ml","caudal":580,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x176","eqtr":"17.3","fecha":"2026-04-20","tipo":"purga","parcela":"34","inhoff":"300ml","promedio":"191ml","caudal":508,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x177","eqtr":"19.1","fecha":"2026-04-21","tipo":"purga","parcela":"6","inhoff":"100ml","promedio":"69ml","caudal":521,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x178","eqtr":"19.3","fecha":"2026-04-21","tipo":"purga","parcela":"22","inhoff":"280ml","promedio":"181ml","caudal":508,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x179","eqtr":"17.4","fecha":"2026-04-21","tipo":"purga","parcela":"43","inhoff":"130ml","promedio":"101.8ml","caudal":447,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x180","eqtr":"9.1","fecha":"2026-04-22","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":467,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x181","eqtr":"19.4","fecha":"2026-04-23","tipo":"purga","parcela":"34","inhoff":"250ml","promedio":"163.8ml","caudal":488,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x182","eqtr":"19.5","fecha":"2026-04-23","tipo":"purga","parcela":"43","inhoff":"250ml","promedio":"118ml","caudal":486,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x183","eqtr":"16.3","fecha":"2026-04-24","tipo":"purga","parcela":"22","inhoff":"220ml","promedio":"145ml","caudal":421,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x184","eqtr":"16.4","fecha":"2026-04-24","tipo":"purga","parcela":"35","inhoff":"160ml","promedio":"79ml","caudal":435,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x185","eqtr":"15.4","fecha":"2026-04-24","tipo":"purga","parcela":"35","inhoff":"30ml","promedio":"18.6ml","caudal":298,"frecuencia":"7 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x186","eqtr":"18.4","fecha":"2026-04-24","tipo":"purga","parcela":"40","inhoff":"200ml","promedio":"126ml","caudal":466,"frecuencia":"29 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x187","eqtr":"18.5","fecha":"2026-04-24","tipo":"purga","parcela":"44","inhoff":"320ml","promedio":"199.3ml","caudal":533,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x188","eqtr":"9.5","fecha":"2026-04-27","tipo":"purga","parcela":"47","inhoff":"400ml","promedio":"196.1ml","caudal":422,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x189","eqtr":"10.1","fecha":"2026-04-28","tipo":"purga","parcela":"10","inhoff":"250ml","promedio":"163.75ml","caudal":564,"frecuencia":"22 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x190","eqtr":"16.2","fecha":"2026-04-29","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":445,"frecuencia":"09 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x191","eqtr":"18.3","fecha":"2026-04-30","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":393,"frecuencia":"19 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x192","eqtr":"12.1","fecha":"2026-05-04","tipo":"purga","parcela":"3","inhoff":"350ml","promedio":"137ml","caudal":397,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x193","eqtr":"12.2","fecha":"2026-05-04","tipo":"purga","parcela":"11","inhoff":"800ml","promedio":"247ml","caudal":360,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x194","eqtr":"16.1","fecha":"2026-05-04","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":330,"frecuencia":"35 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x195","eqtr":"11.5","fecha":"2026-05-05","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":472,"frecuencia":"39 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x196","eqtr":"20.2","fecha":"2026-05-06","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":472,"frecuencia":"22 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x197","eqtr":"9.2","fecha":"2026-05-08","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":472,"frecuencia":"23 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x198","eqtr":"20.4","fecha":"2026-05-09","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":216,"frecuencia":"23 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x199","eqtr":"20.1","fecha":"2026-05-11","tipo":"purga","parcela":"1","inhoff":"360ml","promedio":"222.5ml","caudal":243,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x200","eqtr":"20.3","fecha":"2026-05-11","tipo":"purga","parcela":"11","inhoff":"240ml","promedio":"78.25ml","caudal":226,"frecuencia":"27 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x201","eqtr":"20.5","fecha":"2026-05-12","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":245,"frecuencia":"28 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x202","eqtr":"19.1","fecha":"2026-05-15","tipo":"purga","parcela":"10","inhoff":"200ml","promedio":"177ml","caudal":502,"frecuencia":"24 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x203","eqtr":"17.2","fecha":"2026-05-15","tipo":"purga","parcela":"18","inhoff":"200ml","promedio":"152ml","caudal":514,"frecuencia":"30 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x204","eqtr":"16.4","fecha":"2026-05-15","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":426,"frecuencia":"21 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x205","eqtr":"19.3","fecha":"2026-05-16","tipo":"purga","parcela":"26","inhoff":"220ml","promedio":"119ml","caudal":503,"frecuencia":"25 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x206","eqtr":"19.4","fecha":"2026-05-16","tipo":"purga","parcela":"40","inhoff":"250ml","promedio":"151.1ml","caudal":480,"frecuencia":"23 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x207","eqtr":"18.4","fecha":"2026-05-16","tipo":"purga","parcela":"40","inhoff":"280ml","promedio":"153ml","caudal":463,"frecuencia":"23 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x208","eqtr":"17.1","fecha":"2026-05-16","tipo":"purga","parcela":"14","inhoff":"210ml","promedio":"133ml","caudal":529,"frecuencia":"26 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x209","eqtr":"9.1","fecha":"2026-05-19","tipo":"instalación de flushing","parcela":"","inhoff":"","promedio":"","caudal":0,"frecuencia":"","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x210","eqtr":"17.3","fecha":"2026-05-20","tipo":"purga","parcela":"33","inhoff":"300ml","promedio":"137ml","caudal":445,"frecuencia":"30 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x211","eqtr":"17.4","fecha":"2026-05-20","tipo":"purga","parcela":"41","inhoff":"300ml","promedio":"206ml","caudal":467,"frecuencia":"29 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x212","eqtr":"11.3","fecha":"2026-05-20","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":488,"frecuencia":"50 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x213","eqtr":"14.1","fecha":"2026-05-21","tipo":"purga (pig)","parcela":"","inhoff":"","promedio":"","caudal":493,"frecuencia":"84 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x214","eqtr":"19.5","fecha":"2026-05-22","tipo":"purga","parcela":"43","inhoff":"220ml","promedio":"102ml","caudal":489,"frecuencia":"29 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x215","eqtr":"15.4","fecha":"2026-05-22","tipo":"purga","parcela":"45","inhoff":"180ml","promedio":"108.18ml","caudal":457,"frecuencia":"28 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x216","eqtr":"18.1","fecha":"2026-05-22","tipo":"purga","parcela":"1","inhoff":"110ml","promedio":"42.2ml","caudal":417,"frecuencia":"38 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x217","eqtr":"18.3","fecha":"2026-05-22","tipo":"purga","parcela":"26","inhoff":"270ml","promedio":"167ml","caudal":398,"frecuencia":"22 dias","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x218","eqtr":"16.3","fecha":"2026-05-25","tipo":"purga","parcela":"30","inhoff":"240ml","promedio":"78.7ml","caudal":393,"frecuencia":"31 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x219","eqtr":"16.5","fecha":"2026-05-25","tipo":"purga","parcela":"44","inhoff":"450ml","promedio":"193.7ml","caudal":322,"frecuencia":"35 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x220","eqtr":"18.5","fecha":"2026-05-25","tipo":"purga","parcela":"51","inhoff":"350ml","promedio":"149.4ml","caudal":507,"frecuencia":"31 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x221","eqtr":"16.2","fecha":"2026-05-28","tipo":"purga","parcela":"14","inhoff":"390ml","promedio":"186.4ml","caudal":417,"frecuencia":"29 días","mangueras_no_riego":0,"_usuario":"sistema"},{"id":"x237","eqtr":"16.1","fecha":"2026-05-30","tipo":"purga","parcela":"5","inhoff":"360 ml","promedio":"155ml","caudal":294,"frecuencia":"26 días","mangueras_no_riego":0,"_usuario":"sistema"}];
+
+// ════════════════════════════════════════════
+// INDEXEDDB
+// ════════════════════════════════════════════
+// ── LOCAL IndexedDB (offline cache) ──
+const DB="riegoV4";
+const STORES=["purgas","mangueras","flushing","recojo","tendido","cu","usuarios","notificaciones","agoste","revisiones_mang"];
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB,1);
+    r.onupgradeneeded=e=>{const db=e.target.result;STORES.forEach(s=>{if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:"id"});});};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+}
+async function dbAll(s){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(s,"readonly").objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function dbPut(s,item){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(s,"readwrite").objectStore(s).put(item);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+async function dbDel(s,id){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(s,"readwrite").objectStore(s).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+
+// ── FIREBASE Realtime Database helpers ──
+async function fbPut(store,item){
+  try{
+    if(!window._fbDB)return;
+    await window._fbDB.ref(store+"/"+String(item.id)).set(item);
+  }catch(e){
+    // Offline - Firebase will sync when back online automatically
+    console.warn("fbPut (guardado para sync):",store,item.id);
+  }
+}
+async function fbDel(store,id){
+  try{
+    if(!window._fbReady)return;
+    await window._fbDB.ref(store+"/"+String(id)).remove();
+  }catch(e){console.warn("fbDel offline:",e.message);}
+}
+// Listen to Realtime Database — carga TODO y escucha cambios en tiempo real
+function fbListen(store,setter){
+  const startListen=()=>{
+    window._fbDB.ref(store).on("value",async snap=>{
+      const data=snap.val();
+      // Si no hay datos pasar array vacío (no return)
+      const items=data?Object.values(data).filter(Boolean):[];
+      // Guardar en IndexedDB local
+      for(const item of items){try{await dbPut(store,item);}catch(e){}}
+      // Llamar al setter con los items
+      setter(items);
+    },(err)=>{
+      console.warn("fbListen error en "+store+":",err.message);
+    });
+  };
+  if(window._fbReady)startListen();
+  else window.addEventListener("fb-ready",startListen,{once:true});
+}
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function today(){return new Date().toISOString().slice(0,10);}
+function isToday(f){return f===today();}
+function ddiff(from,to){if(!from)return null;return Math.floor((new Date(to)-new Date(from))/86400000);}
+function fmt(d){if(!d)return"—";const[y,m,dd]=d.split("-");return`${dd}/${m}/${y}`;}
+function fmtTs(ts){if(!ts)return"—";const d=new Date(ts);return`${d.getDate().toString().padStart(2,"0")}/${(d.getMonth()+1).toString().padStart(2,"0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;}
+function getLastReset(eqtr,purgas){return purgas.filter(p=>p.eqtr===eqtr&&RESET_TIPOS.includes(p.tipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]||null;}
+function dColor(d){if(d===null)return"#64748b";if(d>30)return"#ef4444";if(d>20)return"#f97316";if(d>10)return"#eab308";return"#22c55e";}
+function dLabel(d){if(d===null)return"Sin datos";if(d>30)return"⚠️ Crítico";if(d>20)return"🟠 Alto";if(d>10)return"🟡 Medio";return"✅ OK";}
+function tipoBg(t){return t.includes("pig")?"#7c3aed":t.includes("flushing")?"#0369a1":"#065f46";}
+
+// COMPARTIR DATOS — genera texto para copiar/enviar
+function generarResumenParaAdmin(labores, usuarioNombre){
+  if(!labores||labores.length===0)return"Sin registros nuevos.";
+  return labores.map(l=>{
+    const tipo=l._store||"labor";
+    return `📌 ${tipo.toUpperCase()} | ${l.eqtr||""} | ${fmt(l.fecha)} | Usuario: ${usuarioNombre}`;
+  }).join("\n");
+}
+
+// ════════════════════════════════════════════
+// APP PRINCIPAL
+// ════════════════════════════════════════════
+function App(){
+  const[role,setRole]=useState(null); // "admin"|"user"
+  const[currentUser,setCurrentUser]=useState(null); // {id,nombre,usuario}
+  const[view,setView]=useState("dashboard");
+  const[online,setOnline]=useState(navigator.onLine);
+  const[toast,setToast]=useState(null);
+  const[loaded,setLoaded]=useState(false);
+  const[confirm,setConfirm]=useState(null); // {msg, onOk}
+
+  const[purgas,setPurgas]=useState([]);
+  const[mangueras,setMangueras]=useState({});
+  const[flushing,setFlushing]=useState([]);
+  const[recojo,setRecojo]=useState([]);
+  const[tendido,setTendido]=useState([]);
+  const[cu,setCu]=useState([]);
+  const[usuarios,setUsuarios]=useState([]);
+  const[notifs,setNotifs]=useState([]);
+  const[agoste,setAgoste]=useState(new Set());
+
+  useEffect(()=>{
+    async function load(){
+      try{
+        const[p,m,f,r,t,c,u,n,ag]=await Promise.all(["purgas","mangueras","flushing","recojo","tendido","cu","usuarios","notificaciones","agoste"].map(s=>dbAll(s)));
+        if(p.length===0){
+          for(const x of INIT_PURGAS){await dbPut("purgas",x);await fbPut("purgas",x);}
+          setPurgas(INIT_PURGAS);
+        }else setPurgas(p);
+        if(m.length===0){
+          const items=Object.entries(INIT_MANG).map(([id,count])=>({id,count}));
+          for(const x of items){await dbPut("mangueras",x);await fbPut("mangueras",x);}
+          const o={};items.forEach(i=>o[i.id]=i.count);setMangueras(o);
+        }else{const o={};m.forEach(i=>o[i.id]=i.count);setMangueras(o);}
+        setFlushing(f);setRecojo(r);setTendido(t);setCu(c);setUsuarios(u);setNotifs(n);setAgoste(new Set(ag.map(x=>x.id)));
+      }catch(e){console.error(e);}
+      setLoaded(true);
+    }
+    load();
+    // Firebase real-time listeners — sync changes from all users
+    const startListeners=()=>{
+      fbListen("purgas",(items)=>{
+        if(Array.isArray(items))setPurgas([...items].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")));
+      });
+      fbListen("flushing",(items)=>{if(Array.isArray(items))setFlushing(items);});
+      fbListen("recojo",(items)=>{if(Array.isArray(items))setRecojo(items);});
+      fbListen("tendido",(items)=>{if(Array.isArray(items))setTendido(items);});
+      fbListen("cu",(items)=>{if(Array.isArray(items))setCu(items);});
+      fbListen("usuarios",(items)=>{if(Array.isArray(items))setUsuarios(items.filter(u=>!u.eliminado));});
+      fbListen("notificaciones",(items)=>{
+        if(Array.isArray(items))setNotifs([...items].sort((a,b)=>(b.ts||"").localeCompare(a.ts||"")));
+      });
+      fbListen("agoste",(items)=>{
+        setAgoste(Array.isArray(items)?new Set(items.map(x=>x.id)):new Set());
+      });
+      fbListen("mangueras",(items)=>{
+        if(Array.isArray(items)){
+          const o={};items.forEach(i=>{if(i&&i.id!==undefined)o[i.id]=i.count||0;});
+          setMangueras(o);
+        }
+      });
+      // Listener para revisiones de manguera
+      fbListen("revisiones_mang",(items)=>{
+        if(Array.isArray(items)){
+          // Actualizar el estado de revisiones en MangView via evento custom
+          window._revisionesMang=items.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+          window.dispatchEvent(new Event("revisiones-updated"));
+        }
+      });
+    };
+    if(window._fbReady)startListeners();
+    else window.addEventListener("fb-ready",startListeners,{once:true});
+    const on=()=>setOnline(true);const off=()=>setOnline(false);
+    window.addEventListener("online",on);window.addEventListener("offline",off);
+    return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};
+  },[]);
+
+  function showToast(msg,type="ok"){setToast({msg,type});setTimeout(()=>setToast(null),3500);}
+  function askConfirm(msg,onOk){setConfirm({msg,onOk});}
+
+  function canEdit(fecha){return role==="admin"||isToday(fecha);}
+
+  // Guardar registro + crear notificación para admin
+  async function save(store,item,setter,isNew=true){
+    const enriched={...item,_store:store,_usuario:currentUser?.nombre||"Usuario",_ts:new Date().toISOString()};
+    // Save local first (offline support)
+    await dbPut(store,enriched);
+    // Sync to Firebase (works online AND offline via Firestore persistence)
+    await fbPut(store,enriched);
+    // Crear notificación para admin y todos
+    if(isNew&&role==="user"){
+      const notif={
+        id:uid(),
+        store,
+        itemId:item.id,
+        usuario:currentUser?.nombre||"Usuario",
+        usuarioId:currentUser?.id,
+        eqtr:item.eqtr||"",
+        tipo:item.tipo||store,
+        fecha:item.fecha||today(),
+        ts:new Date().toISOString(),
+        leida:false,
+        resumen:`${store.toUpperCase()} — EQ/TR ${item.eqtr||"?"} — ${item.tipo||""} — ${fmt(item.fecha||today())}`
+      };
+      await dbPut("notificaciones",notif);
+      await fbPut("notificaciones",notif);
+      setNotifs(prev=>[notif,...prev]);
+    }
+    showToast(isNew?"✅ Guardado y sincronizado":"✅ Actualizado");
+    setter(prev=>{
+      if(Array.isArray(prev)){const i=prev.findIndex(x=>x.id===enriched.id);return i>=0?prev.map(x=>x.id===enriched.id?enriched:x):[...prev,enriched];}
+      return{...prev,[enriched.id]:enriched.count!==undefined?enriched.count:enriched};
+    });
+  }
+
+  // Eliminar registro (solo admin)
+  async function deleteRecord(store,id,setter){
+    askConfirm("¿Eliminar este registro? Esta acción no se puede deshacer.",async()=>{
+      await dbDel(store,id);
+      await fbDel(store,id);
+      setter(prev=>Array.isArray(prev)?prev.filter(x=>x.id!==id):prev);
+      showToast("🗑️ Registro eliminado");
+    });
+  }
+
+  // Marcar notificación como leída
+  async function marcarLeida(id){
+    const n=notifs.find(x=>x.id===id);
+    if(!n)return;
+    const u={...n,leida:true};
+    await dbPut("notificaciones",u);
+    setNotifs(prev=>prev.map(x=>x.id===id?u:x));
+  }
+
+  async function marcarTodasLeidas(){
+    for(const n of notifs.filter(x=>!x.leida)){const u={...n,leida:true};await dbPut("notificaciones",u);}
+    setNotifs(prev=>prev.map(x=>({...x,leida:true})));
+  }
+
+  const noLeidas=notifs.filter(n=>!n.leida).length;
+
+  if(!role)return <LoginRegister setRole={setRole} setCurrentUser={setCurrentUser} showToast={showToast}/>;
+  if(!loaded)return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100vh",gap:14}}><div className="spinner"/><span style={{color:"#94a3b8"}}>Cargando...</span></div>;
+
+  const TABS=[
+    {id:"dashboard",icon:"📊",l:"Dashboard"},
+    {id:"purga",icon:"🚿",l:"Purgas"},
+    {id:"mangueras",icon:"🔴",l:"Mangueras"},
+    {id:"flushing",icon:"💧",l:"Flushing"},
+    {id:"recojo",icon:"📦",l:"Recojo"},
+    {id:"tendido",icon:"🌾",l:"Tendido"},
+    {id:"cu",icon:"📐",l:"C.U."},
+    ...(role==="admin"?[{id:"notifs",icon:"🔔",l:"Avisos",badge:noLeidas},{id:"admin",icon:"⚙️",l:"Admin"}]:[]),
+  ];
+
+  return <>
+    {toast&&<div className="toast" style={{background:toast.type==="warn"?"#d97706":toast.type==="error"?"#dc2626":"#16a34a"}}>{toast.msg}</div>}
+    {confirm&&<ConfirmBox msg={confirm.msg} onOk={()=>{confirm.onOk();setConfirm(null);}} onCancel={()=>setConfirm(null)}/>}
+
+    <div className="header">
+      <div style={{display:"flex",alignItems:"center",gap:10}}>
+        <span style={{fontSize:24}}>💧</span>
+        <div>
+          <div style={{fontWeight:800,fontSize:14,letterSpacing:1}}>SISTEMA DE RIEGO</div>
+          <div style={{fontSize:10,color:"#64748b"}}>{currentUser?.nombre||"Usuario"}</div>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+        <span className="badge" style={{background:online?"#16a34a":"#d97706",fontSize:10}}>{online?"🔥 Sincronizado":"🟡 Sin señal"}</span>
+        {noLeidas>0&&role==="admin"&&<span className="badge" style={{background:"#dc2626",fontSize:10,cursor:"pointer"}} onClick={()=>setView("notifs")}>🔔 {noLeidas}</span>}
+        <span className="badge" style={{background:role==="admin"?"#6366f1":"#0891b2",fontSize:10}}>{role==="admin"?"👑 Admin":"👤 "+currentUser?.nombre}</span>
+        <button className="btn-out" onClick={async()=>{try{await window._fbAuth.signOut();}catch(e){}setRole(null);setCurrentUser(null);}}>Salir</button>
+      </div>
+    </div>
+
+    <nav className="nav">
+      {TABS.map(t=><button key={t.id} className={`nav-tab${view===t.id?" active":""}`} onClick={()=>setView(t.id)}>
+        <span style={{fontSize:15}}>{t.icon}{t.badge>0?<span style={{fontSize:9,background:"#dc2626",borderRadius:"50%",padding:"1px 4px",color:"#fff",marginLeft:1}}>{t.badge}</span>:null}</span>
+        <span style={{fontSize:10}}>{t.l}</span>
+      </button>)}
+    </nav>
+
+    <div>
+      {view==="dashboard"&&<Dashboard purgas={purgas} mangueras={mangueras} flushing={flushing} recojo={recojo} tendido={tendido} cu={cu} agoste={agoste} setAgoste={setAgoste}/>}
+      {view==="purga"&&<PurgaView purgas={purgas} setPurgas={setPurgas} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord} currentUser={currentUser} mangueras={mangueras}/>}
+      {view==="mangueras"&&<MangView mangueras={mangueras} setMangueras={setMangueras} purgas={purgas} role={role} showToast={showToast} currentUser={currentUser} save={save} deleteRecord={deleteRecord}/>}
+      {view==="flushing"&&<FlushView flushing={flushing} setFlushing={setFlushing} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord} showToast={showToast} mangueras={mangueras} setMangueras={setMangueras}/>}
+      {view==="recojo"&&<RecojoView recojo={recojo} setRecojo={setRecojo} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
+      {view==="tendido"&&<TendidoView tendido={tendido} setTendido={setTendido} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
+      {view==="cu"&&<CUView cu={cu} setCu={setCu} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
+      {view==="notifs"&&role==="admin"&&<NotifsView notifs={notifs} marcarLeida={marcarLeida} marcarTodasLeidas={marcarTodasLeidas}/>}
+      {view==="admin"&&role==="admin"&&<AdminView usuarios={usuarios} setUsuarios={setUsuarios} purgas={purgas} flushing={flushing} recojo={recojo} tendido={tendido} cu={cu} showToast={showToast} mangueras={mangueras} notifs={notifs}/>}
+    </div>
+  </>;
+}
+
+// ════════════════════════════════════════════
+// LOGIN / REGISTRO
+// ════════════════════════════════════════════
+function LoginRegister({setRole,setCurrentUser,showToast}){
+  const[mode,setMode]=useState("menu");
+  const[loading,setLoading]=useState(false);
+  const[err,setErr]=useState("");
+  const[nombre,setNombre]=useState("");
+  const[email,setEmail]=useState("");
+  const[pass,setPass]=useState("");
+  const[pass2,setPass2]=useState("");
+
+  async function loginAdmin(){
+    setLoading(true);setErr("");
+    try{
+      const cred=await window._fbAuth.signInWithEmailAndPassword("94pelecama@gmail.com",pass);
+      const u={id:cred.user.uid,nombre:"Administrador",email:"94pelecama@gmail.com",rol:"admin"};
+      setRole("admin");setCurrentUser(u);
+    }catch(e){
+      setErr("Contraseña incorrecta");
+    }
+    setLoading(false);
+  }
+
+  async function loginUser(){
+    setLoading(true);setErr("");
+    try{
+      const cred=await window._fbAuth.signInWithEmailAndPassword(email.trim().toLowerCase(),pass);
+      // Verificar si existe y está activo en la base de datos
+      const snap=await window._fbDB.ref("usuarios/"+cred.user.uid).get();
+      const userData=snap.val();
+      if(!userData){
+        // Usuario fue eliminado de la BD — cerrar sesión y bloquear
+        await window._fbAuth.signOut();
+        setErr("Tu cuenta fue eliminada. Contacta al administrador.");
+        setLoading(false);return;
+      }
+      if(userData.activo===false){
+        await window._fbAuth.signOut();
+        setErr("Tu cuenta está desactivada. Contacta al administrador.");
+        setLoading(false);return;
+      }
+      setRole("user");setCurrentUser(userData);
+    }catch(e){
+      if(e.code==="auth/user-not-found"||e.code==="auth/wrong-password"||e.code==="auth/invalid-credential"){
+        setErr("Correo o contraseña incorrectos");
+      } else {
+        setErr("Error al ingresar: "+e.message);
+      }
+    }
+    setLoading(false);
+  }
+
+  async function register(){
+    if(!nombre.trim()||!email.trim()||!pass){setErr("Complete todos los campos");return;}
+    if(pass!==pass2){setErr("Las contraseñas no coinciden");return;}
+    if(pass.length<6){setErr("La contraseña debe tener al menos 6 caracteres");return;}
+    setLoading(true);setErr("");
+    try{
+      const cred=await window._fbAuth.createUserWithEmailAndPassword(email.trim().toLowerCase(),pass);
+      const newUser={id:cred.user.uid,nombre:nombre.trim(),email:email.trim().toLowerCase(),rol:"user",fechaRegistro:new Date().toISOString(),activo:true};
+      await dbPut("usuarios",newUser);
+      await window._fbDB.ref("usuarios/"+cred.user.uid).set(newUser);
+      // Notificar al admin
+      const notif={id:uid(),store:"usuarios",itemId:cred.user.uid,usuario:nombre.trim(),usuarioId:cred.user.uid,eqtr:"",tipo:"nuevo usuario",fecha:today(),ts:new Date().toISOString(),leida:false,resumen:`🆕 NUEVO USUARIO registrado: ${nombre.trim()} (${email.trim()})`};
+      await window._fbDB.ref("notificaciones/"+notif.id).set(notif);
+      setRole("user");setCurrentUser(newUser);
+      showToast("✅ ¡Bienvenido "+nombre.trim()+"!");
+    }catch(e){
+      if(e.code==="auth/email-already-in-use")setErr("Ese correo ya está registrado");
+      else if(e.code==="auth/invalid-email")setErr("Correo inválido");
+      else setErr("Error: "+e.message);
+    }
+    setLoading(false);
+  }
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#0f172a,#1e293b,#0f172a)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+    <div style={{background:"#1e293b",borderRadius:16,padding:"28px 22px",width:"100%",maxWidth:360,border:"1px solid #334155"}}>
+      <div style={{textAlign:"center",marginBottom:20}}>
+        <div style={{fontSize:48}}>💧</div>
+        <h1 style={{margin:"4px 0 2px",fontSize:18,fontWeight:900,letterSpacing:2}}>SISTEMA DE RIEGO</h1>
+        <p style={{color:"#64748b",fontSize:11}}>Gestión de Labores Agrícolas</p>
+      </div>
+
+      {mode==="menu"&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <button className="btn-primary" style={{width:"100%",padding:12}} onClick={()=>setMode("admin")}>👑 Acceso Administrador</button>
+        <button className="btn-success" style={{width:"100%",padding:12}} onClick={()=>setMode("login")}>👤 Iniciar Sesión</button>
+        <button className="btn-secondary" style={{width:"100%",padding:12}} onClick={()=>setMode("register")}>📝 Registrarse</button>
+      </div>}
+
+      {mode==="admin"&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <p style={{color:"#94a3b8",fontSize:13,textAlign:"center"}}>Contraseña de Administrador</p>
+        <p style={{color:"#64748b",fontSize:11,textAlign:"center"}}>94pelecama@gmail.com</p>
+        <label className="field">Contraseña
+          <input type="password" className="inp" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Tu contraseña de Gmail" onKeyDown={e=>e.key==="Enter"&&loginAdmin()}/>
+        </label>
+        {err&&<p style={{color:"#ef4444",fontSize:12}}>{err}</p>}
+        <button className="btn-primary" style={{width:"100%",padding:12}} onClick={loginAdmin} disabled={loading}>{loading?"Entrando...":"👑 Entrar como Admin"}</button>
+        <button className="btn-secondary" style={{width:"100%"}} onClick={()=>{setMode("menu");setPass("");setErr("");}}>← Volver</button>
+      </div>}
+
+      {mode==="login"&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <p style={{color:"#94a3b8",fontSize:13,textAlign:"center"}}>Iniciar Sesión</p>
+        <label className="field">Correo electrónico
+          <input type="email" className="inp" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com"/>
+        </label>
+        <label className="field">Contraseña
+          <input type="password" className="inp" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Tu contraseña" onKeyDown={e=>e.key==="Enter"&&loginUser()}/>
+        </label>
+        {err&&<p style={{color:"#ef4444",fontSize:12}}>{err}</p>}
+        <button className="btn-success" style={{width:"100%",padding:12}} onClick={loginUser} disabled={loading}>{loading?"Entrando...":"Ingresar"}</button>
+        <button className="btn-secondary" style={{width:"100%"}} onClick={()=>setMode("register")}>¿No tienes cuenta? Regístrate</button>
+        <button className="btn-secondary" style={{width:"100%"}} onClick={()=>{setMode("menu");setErr("");}}>← Volver</button>
+      </div>}
+
+      {mode==="register"&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <p style={{color:"#94a3b8",fontSize:13,textAlign:"center"}}>Crear Cuenta</p>
+        <label className="field">Nombre completo *
+          <input className="inp" value={nombre} onChange={e=>setNombre(e.target.value)} placeholder="Tu nombre completo"/>
+        </label>
+        <label className="field">Correo electrónico *
+          <input type="email" className="inp" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com"/>
+        </label>
+        <label className="field">Contraseña * (mínimo 6 caracteres)
+          <input type="password" className="inp" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Contraseña"/>
+        </label>
+        <label className="field">Confirmar contraseña *
+          <input type="password" className="inp" value={pass2} onChange={e=>setPass2(e.target.value)} placeholder="Repite la contraseña"/>
+        </label>
+        {err&&<p style={{color:"#ef4444",fontSize:12}}>{err}</p>}
+        <button className="btn-success" style={{width:"100%",padding:12}} onClick={register} disabled={loading}>{loading?"Creando cuenta...":"✅ Crear Cuenta"}</button>
+        <button className="btn-secondary" style={{width:"100%"}} onClick={()=>setMode("login")}>Ya tengo cuenta</button>
+        <button className="btn-secondary" style={{width:"100%"}} onClick={()=>{setMode("menu");setErr("");}}>← Volver</button>
+      </div>}
+    </div>
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// NOTIFICACIONES (Admin)
+// ════════════════════════════════════════════
+function NotifsView({notifs,marcarLeida,marcarTodasLeidas}){
+  const sorted=[...notifs].sort((a,b)=>b.ts.localeCompare(a.ts));
+  const noLeidas=notifs.filter(n=>!n.leida).length;
+
+  const storeIcon=s=>s==="purgas"?"🚿":s==="flushing"?"💧":s==="recojo"?"📦":s==="tendido"?"🌾":s==="cu"?"📐":"📋";
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <span>🔔 Avisos de Usuarios</span>
+      {noLeidas>0&&<button className="btn-secondary" style={{fontSize:12,padding:"6px 12px"}} onClick={marcarTodasLeidas}>Marcar todas leídas</button>}
+    </div>
+    {sorted.length===0&&<div className="card"><p style={{color:"#64748b",textAlign:"center",padding:"20px 0"}}>Sin notificaciones aún.</p></div>}
+    {sorted.map(n=><div key={n.id} className="card" style={{borderLeft:`3px solid ${n.leida?"#334155":"#6366f1"}`,opacity:n.leida?.8:1}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
+        <div style={{flex:1}}>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
+            <span style={{fontSize:16}}>{storeIcon(n.store)}</span>
+            <span style={{fontWeight:700,fontSize:14}}>{n.usuario}</span>
+            {!n.leida&&<span style={{background:"#dc2626",color:"#fff",fontSize:9,padding:"1px 6px",borderRadius:10,fontWeight:700}}>NUEVO</span>}
+          </div>
+          <div style={{fontSize:13,color:"#cbd5e1"}}>{n.resumen}</div>
+          <div style={{fontSize:11,color:"#64748b",marginTop:4}}>{fmtTs(n.ts)}</div>
+        </div>
+        {!n.leida&&<button className="btn-ico" style={{background:"#334155",color:"#94a3b8",whiteSpace:"nowrap",fontSize:11}} onClick={()=>marcarLeida(n.id)}>✓ Leído</button>}
+      </div>
+    </div>)}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// ADMIN PANEL
+// ════════════════════════════════════════════
+function AdminView({usuarios,setUsuarios,purgas,flushing,recojo,tendido,cu,showToast,mangueras,notifs}){
+  async function toggleUser(u){
+    const updated={...u,activo:!u.activo};
+    await dbPut("usuarios",updated);
+    await window._fbDB.ref("usuarios/"+u.id).update({activo:updated.activo});
+    setUsuarios(prev=>prev.map(x=>x.id===u.id?updated:x));
+    showToast(updated.activo?"✅ Usuario activado":"⚠️ Usuario desactivado");
+  }
+  async function deleteUser(u){
+    // Marcar como eliminado en BD (no solo borrar, para bloquear login)
+    const deleted={...u,activo:false,eliminado:true,fechaEliminado:new Date().toISOString()};
+    await dbPut("usuarios",deleted);
+    await window._fbDB.ref("usuarios/"+u.id).set(deleted);
+    setUsuarios(prev=>prev.filter(x=>x.id!==u.id));
+    showToast("🗑️ Usuario eliminado — ya no puede ingresar");
+  }
+
+  // Estadísticas por usuario
+  const statsFor=nombre=>{
+    const ps=purgas.filter(p=>p._usuario===nombre).length;
+    const fs=flushing.filter(p=>p._usuario===nombre).length;
+    const rs=recojo.filter(p=>p._usuario===nombre).length;
+    const ts=tendido.filter(p=>p._usuario===nombre).length;
+    const cs=cu.filter(p=>p._usuario===nombre).length;
+    return{purgas:ps,flushing:fs,recojo:rs,tendido:ts,cu:cs,total:ps+fs+rs+ts+cs};
+  };
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>⚙️ Panel de Administración</div>
+    <div className="card" style={{borderTop:"3px solid #16a34a"}}>
+      <div className="card-title">☁️ Respaldo en Google Drive</div>
+      <p style={{color:"#94a3b8",fontSize:13,marginBottom:10}}>
+        Guarda todas las labores, trazabilidad y registros en un Excel en tu Google Drive. 
+        Se actualiza cada vez que lo ejecutas.
+      </p>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <button className="btn-success" style={{width:"100%",padding:12,fontSize:15}} onClick={()=>exportarExcel({purgas,flushing,recojo,tendido,cu,mangueras,revisiones:window._revisionesMang||[]},showToast)}>
+          📥 Descargar Respaldo Excel
+        </button>
+        <button className="btn-primary" style={{width:"100%",padding:12,fontSize:14}} onClick={()=>backupGoogleSheets({purgas,flushing,recojo,tendido,cu,mangueras,revisiones:window._revisionesMang||[]},showToast)}>
+          ☁️ Subir a Google Drive
+        </button>
+      </div>
+      <p style={{color:"#475569",fontSize:11,marginTop:6}}>
+        📥 <strong style={{color:"#e2e8f0"}}>Descargar Excel</strong> — guarda el archivo en tu celular sin internet.<br/>
+        ☁️ <strong style={{color:"#e2e8f0"}}>Google Drive</strong> — sube directo a tu Drive (requiere confirmar cuenta).
+      </p>
+    </div>
+    <div className="card">
+      <div className="card-title">👥 Usuarios Registrados ({usuarios.length})</div>
+      {usuarios.length===0&&<p style={{color:"#64748b",fontSize:13}}>Sin usuarios registrados aún.</p>}
+      {usuarios.map(u=>{
+        const st=statsFor(u.nombre);
+        return <div key={u.id} style={{background:"#0f172a",borderRadius:8,padding:"10px 12px",marginBottom:8,border:`1px solid ${u.activo?"#334155":"#7f1d1d"}`}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+            <div>
+              <div style={{fontWeight:700,fontSize:14}}>{u.nombre}</div>
+              <div style={{fontSize:11,color:"#64748b"}}>{u.email||u.usuario} — registrado {fmt(u.fechaRegistro?.slice(0,10))}</div>
+              <div style={{fontSize:11,color:"#94a3b8",marginTop:3}}>
+                🚿{st.purgas} 💧{st.flushing} 📦{st.recojo} 🌾{st.tendido} 📐{st.cu} — Total: {st.total}
+              </div>
+            </div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}>
+              <span className="badge" style={{background:u.activo?"#16a34a":"#dc2626"}}>{u.activo?"Activo":"Inactivo"}</span>
+              <button className="btn-ico" style={{background:u.activo?"#7c2d12":"#14532d",color:"#fff",fontSize:11}} onClick={()=>toggleUser(u)}>{u.activo?"Desactivar":"Activar"}</button>
+              <button className="btn-ico" style={{background:"#7f1d1d",color:"#fff",fontSize:11}} onClick={()=>deleteUser(u)}>Eliminar</button>
+            </div>
+          </div>
+        </div>;
+      })}
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Resumen de Actividad</div>
+      <table className="tbl">
+        <thead><tr><th>Usuario</th><th>🚿</th><th>💧</th><th>📦</th><th>🌾</th><th>📐</th><th>Total</th></tr></thead>
+        <tbody>
+          {usuarios.map(u=>{const st=statsFor(u.nombre);return<tr key={u.id}><td style={{fontWeight:700}}>{u.nombre}</td><td>{st.purgas}</td><td>{st.flushing}</td><td>{st.recojo}</td><td>{st.tendido}</td><td>{st.cu}</td><td><strong style={{color:"#818cf8"}}>{st.total}</strong></td></tr>;})}
+          <tr style={{borderTop:"2px solid #334155"}}>
+            <td style={{fontWeight:700,color:"#6366f1"}}>TOTAL</td>
+            <td>{purgas.filter(p=>p._usuario&&p._usuario!=="sistema").length}</td>
+            <td>{flushing.length}</td><td>{recojo.length}</td><td>{tendido.length}</td><td>{cu.length}</td>
+            <td><strong style={{color:"#6366f1"}}>{purgas.filter(p=>p._usuario&&p._usuario!=="sistema").length+flushing.length+recojo.length+tendido.length+cu.length}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════
+function Dashboard({purgas,mangueras,flushing,recojo,tendido,cu,agoste,setAgoste}){
+  const[grp,setGrp]=useState("todos");
+  const tod=today();
+  const traza=ALL_EQTR.map(eqtr=>{const lr=getLastReset(eqtr,purgas);const dias=lr?ddiff(lr.fecha,tod):null;const esAgoste=agoste&&agoste.has(eqtr);return{eqtr,dias,lr,mangs:mangueras[eqtr]||0,pend:lr&&lr.estado==="pendiente",esAgoste};});
+  // Filtrar: si está en AGOSTE no aparece en trazabilidad
+  const trazaActiva=traza.filter(t=>!t.esAgoste);
+  const grupos=["todos",...new Set(ALL_EQTR.map(e=>e.split(".")[0]))];
+  const filtered=grp==="todos"?trazaActiva:trazaActiva.filter(t=>t.eqtr.startsWith(grp+"."));
+  const agosteLista=traza.filter(t=>t.esAgoste);
+  async function toggleAgoste(eqtr){
+    const newSet=new Set(agoste);
+    if(newSet.has(eqtr)){newSet.delete(eqtr);await dbDel("agoste",eqtr);await fbDel("agoste",eqtr);}
+    else{newSet.add(eqtr);await dbPut("agoste",{id:eqtr});await fbPut("agoste",{id:eqtr});}
+    setAgoste(newSet);
+  }
+  const alertas=traza.filter(t=>t.dias!==null&&t.dias>30).length;
+  const totalMangs=Object.values(mangueras).reduce((a,b)=>a+b,0);
+  const flushActivo=flushing.filter(f=>!f.recogido).length;
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>📊 Dashboard</div>
+    <div className="kpi-grid">
+      <KPI v={alertas} l="Críticos +30d" c="#ef4444" i="⚠️"/>
+      <KPI v={totalMangs} l="Mangueras sin riego" c="#f97316" i="🔴"/>
+      <KPI v={flushActivo} l="Flushing activo" c="#0891b2" i="💧"/>
+      <KPI v={purgas.length} l="Total purgas" c="#8b5cf6" i="🚿"/>
+    </div>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+      {grupos.map(g=><button key={g} className={`chip${grp===g?" active":""}`} onClick={()=>setGrp(g)}>{g==="todos"?"Todos":g}</button>)}
+    </div>
+    <div className="card">
+      <div className="card-title">📅 Trazabilidad — Días sin Purga</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Último reset</th><th>Tipo</th><th>Días</th><th>Estado</th><th>🔴</th><th>Acción</th></tr></thead>
+          <tbody>
+            {[...filtered].sort((a,b)=>(b.dias??-1)-(a.dias??-1)).map(({eqtr,dias,lr,mangs,pend,esAgoste})=>(
+              <tr key={eqtr} style={{background:dias>30?"#45090a18":"transparent"}}>
+                <td style={{fontWeight:700}}>{eqtr}</td>
+                <td>{lr?fmt(lr.fecha):<span style={{color:"#475569"}}>—</span>}</td>
+                <td>{lr?<span className="badge" style={{background:tipoBg(lr.tipo),fontSize:10}}>{lr.tipo}</span>:"—"}</td>
+                <td>{dias!==null?<div style={{display:"flex",alignItems:"center",gap:5}}>
+                  <span style={{fontWeight:800,fontSize:16,color:dColor(dias),minWidth:26}}>{dias}</span>
+                  <div className="bar-bg" style={{flex:1}}><div className="bar-fill" style={{background:dColor(dias),width:`${Math.min(100,(dias/60)*100)}%`}}/></div>
+                </div>:<span style={{color:"#475569",fontSize:11}}>—</span>}</td>
+                <td><span className="badge" style={{background:dias===null?"#1e293b":dias>30?"#7f1d1d":dias>20?"#7c2d12":dias>10?"#713f12":"#14532d",fontSize:10}}>{dLabel(dias)}</span>{pend&&<span className="badge" style={{background:"#b45309",fontSize:9,marginLeft:2}}>⏳Pend</span>}</td>
+                <td><span style={{fontWeight:700,color:mangs>0?"#f87171":"#4ade80"}}>{mangs}</span></td>
+                <td><button className="btn-ico" style={{background:"#1e3a5f",color:"#fbbf24",fontSize:10,padding:"3px 8px"}} onClick={()=>toggleAgoste(eqtr)}>🌿 Agoste</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {agosteLista.length>0&&<div className="card" style={{borderLeft:"3px solid #16a34a"}}>
+      <div className="card-title" style={{color:"#4ade80"}}>🌿 EQ/TR en AGOSTE — excluidos de trazabilidad ({agosteLista.length})</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{agosteLista.map(({eqtr})=><div key={eqtr} style={{background:"#052e16",border:"1px solid #16a34a",borderRadius:8,padding:"8px 12px",display:"flex",alignItems:"center",gap:8}}><span style={{fontWeight:800,color:"#4ade80",fontSize:14}}>{eqtr}</span><button className="btn-ico" style={{background:"#dc2626",color:"#fff",fontSize:10,padding:"2px 7px"}} onClick={()=>toggleAgoste(eqtr)}>✕ Quitar</button></div>)}</div>
+      <p style={{fontSize:11,color:"#64748b",marginTop:8}}>Toca "✕ Quitar" para devolver el EQ/TR a la trazabilidad.</p>
+    </div>}
+    <div className="card">
+      <div className="card-title">🕐 Últimas Purgas</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Tipo</th><th>Usuario</th><th>🔴</th></tr></thead>
+          <tbody>{[...purgas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,8).map(p=>(
+            <tr key={p.id}>
+              <td style={{fontWeight:700}}>{p.eqtr}</td><td>{fmt(p.fecha)}</td>
+              <td><span className="badge" style={{background:tipoBg(p.tipo),fontSize:10}}>{p.tipo}</span></td>
+              <td><span className="badge" style={{background:p.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{p.estado==="pendiente"?"⏳ Pend":"✅ Turno ✓"}</span></td>
+              <td style={{fontSize:11}}>
+                {p.tipo==="purga"&&<span style={{color:"#94a3b8"}}>{p.caudal||"—"}</span>}
+                {(p.tipo==="purga (pig)"||p.tipo==="instalación de flushing")&&<span style={{color:"#38bdf8",fontWeight:700}}>{p.caudal||"—"}→{p.caudal_final||"—"}</span>}
+              </td>
+              <td style={{color:"#94a3b8",fontSize:11}}>{p._usuario||"sistema"}</td>
+              <td><span style={{color:p.mangueras_no_riego>0?"#f87171":"#4ade80",fontWeight:700}}>{p.mangueras_no_riego||0}</span></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// PURGAS
+// ════════════════════════════════════════════
+
+function PurgaParcelasList({form,F,mangueras}){
+  const[inp,setInp]=useState({parcela:"",sin_riego:0,reparadas:0});
+  const[modo,setModo]=useState("simple");
+  function add(){if(!inp.parcela.trim())return;F({purga_parcelas:[...(form.purga_parcelas||[]),{id:Date.now().toString(),parcela:inp.parcela.trim(),sin_riego:Number(inp.sin_riego)||0,reparadas:Number(inp.reparadas)||0}]});setInp({parcela:"",sin_riego:0,reparadas:0});}
+  function remove(id){F({purga_parcelas:(form.purga_parcelas||[]).filter(p=>p.id!==id)});}
+  const lista=form.purga_parcelas||[];
+  const totalSR=lista.reduce((a,p)=>a+(Number(p.sin_riego)||0),0);
+  const totalRep=lista.reduce((a,p)=>a+(Number(p.reparadas)||0),0);
+  return <div style={{gridColumn:"1/-1"}}><div style={{background:"#0f172a",borderRadius:8,padding:"12px",border:"1px solid #dc2626"}}>
+    <div style={{fontSize:11,color:"#f87171",fontWeight:700,marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <span>🔴 MANGUERAS SIN RIEGO</span>
+      <div style={{display:"flex",gap:4}}>
+        <button onClick={()=>setModo("simple")} style={{fontSize:10,padding:"2px 8px",borderRadius:6,border:"none",cursor:"pointer",background:modo==="simple"?"#dc2626":"#334155",color:"#fff"}}>Total</button>
+        <button onClick={()=>setModo("parcelas")} style={{fontSize:10,padding:"2px 8px",borderRadius:6,border:"none",cursor:"pointer",background:modo==="parcelas"?"#dc2626":"#334155",color:"#fff"}}>Por parcela</button>
+      </div>
+    </div>
+    {modo==="simple"&&<div><label className="field">Total sin riego<input type="number" className="inp" min="0" value={form.mangueras_no_riego||0} onChange={e=>F({mangueras_no_riego:e.target.value,purga_parcelas:[]})} placeholder="ej: 10"/></label>
+    {Number(form.mangueras_no_riego)>0&&<div style={{marginTop:6,padding:"6px 10px",background:"#450a0a",borderRadius:6,fontSize:12,color:"#fca5a5"}}>🔴 Sumarán <strong>{form.mangueras_no_riego}</strong> al contador de <strong>{form.eqtr}</strong> (actual:{mangueras?.[form.eqtr]||0}→{(mangueras?.[form.eqtr]||0)+Number(form.mangueras_no_riego||0)})</div>}</div>}
+    {modo==="parcelas"&&<div><div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr auto",gap:6,marginBottom:8,alignItems:"flex-end"}}>
+      <label className="field">Parcela<input className="inp" value={inp.parcela} onChange={e=>setInp(p=>({...p,parcela:e.target.value}))} placeholder="Nº"/></label>
+      <label className="field">Sin riego<input type="number" className="inp" min="0" value={inp.sin_riego} onChange={e=>setInp(p=>({...p,sin_riego:e.target.value}))}/></label>
+      <label className="field">Reparadas<input type="number" className="inp" min="0" value={inp.reparadas} onChange={e=>setInp(p=>({...p,reparadas:e.target.value}))}/></label>
+      <button className="btn-primary" style={{padding:"9px 10px",marginTop:16}} onClick={add}>+</button></div>
+    {lista.length>0&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {lista.map(p=><div key={p.id} style={{background:"#1e293b",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #334155"}}><span style={{fontWeight:700}}>P{p.parcela}</span><span style={{color:"#f87171"}}>🔴{p.sin_riego}</span><span style={{color:"#4ade80"}}>✅{p.reparadas}</span><button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer"}} onClick={()=>remove(p.id)}>✕</button></div>)}
+      <div style={{background:"#450a0a",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between"}}><span style={{color:"#f87171",fontWeight:700}}>Sin riego:{totalSR}</span><span style={{color:"#4ade80",fontWeight:700}}>Reparadas:{totalRep}</span></div>
+    </div>}</div>}
+  </div></div>;
+}
+function PigParcelasList({form,F}){
+  const[inp,setInp]=useState({parcela:"",reparadas:0,no_reparadas:0});
+  function add(){if(!inp.parcela.trim())return;F({pig_parcelas:[...(form.pig_parcelas||[]),{id:Date.now().toString(),parcela:inp.parcela.trim(),reparadas:Number(inp.reparadas)||0,no_reparadas:Number(inp.no_reparadas)||0}]});setInp({parcela:"",reparadas:0,no_reparadas:0});}
+  function remove(id){F({pig_parcelas:(form.pig_parcelas||[]).filter(p=>p.id!==id)});}
+  const lista=form.pig_parcelas||[];
+  const totalRep=lista.reduce((a,p)=>a+(Number(p.reparadas)||0),0);
+  const totalNoRep=lista.reduce((a,p)=>a+(Number(p.no_reparadas)||0),0);
+  return <div style={{gridColumn:"1/-1"}}><div style={{background:"#0f172a",borderRadius:8,padding:"12px",border:"1px solid #7c3aed"}}>
+    <div style={{fontSize:11,color:"#a78bfa",fontWeight:700,marginBottom:8}}>🐷 PARCELAS PURGA PIG — {form.eqtr} {form.estado==="pendiente"?<span style={{color:"#fdba74",fontSize:10}}> ⏳No reinicia días</span>:<span style={{color:"#4ade80",fontSize:10}}> ✅Reinicia días</span>}</div>
+    <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr auto",gap:6,marginBottom:8,alignItems:"flex-end"}}>
+      <label className="field">Parcela<input className="inp" value={inp.parcela} onChange={e=>setInp(p=>({...p,parcela:e.target.value}))} placeholder="Nº"/></label>
+      <label className="field">Reparadas<input type="number" className="inp" min="0" value={inp.reparadas} onChange={e=>setInp(p=>({...p,reparadas:e.target.value}))}/></label>
+      <label className="field">Sin reparar<input type="number" className="inp" min="0" value={inp.no_reparadas} onChange={e=>setInp(p=>({...p,no_reparadas:e.target.value}))}/></label>
+      <button className="btn-success" style={{padding:"9px 10px",marginTop:16}} onClick={add}>+</button></div>
+    {lista.length>0&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {lista.map(p=><div key={p.id} style={{background:"#1e293b",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #4c1d95"}}><span style={{fontWeight:700}}>P{p.parcela}</span><span style={{color:"#4ade80"}}>✅{p.reparadas}</span><span style={{color:Number(p.no_reparadas)>0?"#f87171":"#4ade80"}}>🔴{p.no_reparadas}</span><button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer"}} onClick={()=>remove(p.id)}>✕</button></div>)}
+      <div style={{background:"#2e1065",borderRadius:7,padding:"8px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #7c3aed"}}><span style={{color:"#4ade80",fontWeight:700}}>Rep:{totalRep}</span><span style={{color:totalNoRep>0?"#f87171":"#4ade80",fontWeight:700}}>S/R:{totalNoRep}{totalNoRep>0&&form.estado==="pendiente"&&" →revisión"}</span></div>
+    </div>}
+  </div></div>;
+}
+function RevParcelasList({form,F}){
+  const[inp,setInp]=useState({parcela:"",reparadas:0});
+  function add(){if(!inp.parcela.trim())return;F({rev_parcelas:[...(form.rev_parcelas||[]),{id:Date.now().toString(),parcela:inp.parcela.trim(),reparadas:Number(inp.reparadas)||0}]});setInp({parcela:"",reparadas:0});}
+  function remove(id){F({rev_parcelas:(form.rev_parcelas||[]).filter(p=>p.id!==id)});}
+  const lista=form.rev_parcelas||[];
+  const total=lista.reduce((a,p)=>a+(Number(p.reparadas)||0),0);
+  return <div style={{gridColumn:"1/-1"}}><div style={{background:"#0f172a",borderRadius:8,padding:"12px",border:"1px solid #16a34a"}}>
+    <div style={{fontSize:11,color:"#4ade80",fontWeight:700,marginBottom:8}}>✅ MANGUERAS REPARADAS POR PARCELA</div>
+    <div style={{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap",alignItems:"flex-end"}}>
+      <label className="field" style={{flex:2,minWidth:80}}>Parcela<input className="inp" value={inp.parcela} onChange={e=>setInp(p=>({...p,parcela:e.target.value}))} placeholder="Nº"/></label>
+      <label className="field" style={{flex:1,minWidth:80}}>Reparadas<input type="number" className="inp" min="0" value={inp.reparadas} onChange={e=>setInp(p=>({...p,reparadas:e.target.value}))}/></label>
+      <button className="btn-success" style={{padding:"9px 12px",marginBottom:1}} onClick={add}>+</button></div>
+    {lista.length>0&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {lista.map(p=><div key={p.id} style={{background:"#052e16",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #16a34a"}}><span style={{fontWeight:700}}>Parcela {p.parcela}</span><span style={{color:"#4ade80",fontWeight:700}}>✅{p.reparadas}</span><button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer"}} onClick={()=>remove(p.id)}>✕</button></div>)}
+      <div style={{background:"#14532d",borderRadius:7,padding:"7px 10px"}}><span style={{color:"#4ade80",fontWeight:700}}>Total: {total}</span></div>
+    </div>}
+  </div></div>;
+}
+function FlushingParcelasList({form,F}){
+  const[inp,setInp]=useState({parcela:"",cantidad:1});
+  function add(){if(!inp.parcela.trim())return;F({parcelas_flushing:[...(form.parcelas_flushing||[]),{id:Date.now().toString(),parcela:inp.parcela.trim(),cantidad:Number(inp.cantidad)||1}]});setInp({parcela:"",cantidad:1});}
+  function remove(id){F({parcelas_flushing:(form.parcelas_flushing||[]).filter(p=>p.id!==id)});}
+  const lista=form.parcelas_flushing||[];
+  const total=lista.reduce((a,p)=>a+(Number(p.cantidad)||1),0);
+  return <div style={{gridColumn:"1/-1"}}><div style={{background:"#0f172a",borderRadius:8,padding:"12px",border:"1px solid #0369a1"}}>
+    <div style={{fontSize:11,color:"#0891b2",fontWeight:700,marginBottom:8}}>💧 PARCELAS INSTALADAS — {form.eqtr}</div>
+    <div style={{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap",alignItems:"flex-end"}}>
+      <label className="field" style={{flex:2,minWidth:80}}>Parcela<input className="inp" value={inp.parcela} onChange={e=>setInp(p=>({...p,parcela:e.target.value}))} placeholder="Nº"/></label>
+      <label className="field" style={{flex:1,minWidth:80}}>Cantidad<input type="number" className="inp" min="1" value={inp.cantidad} onChange={e=>setInp(p=>({...p,cantidad:e.target.value}))}/></label>
+      <button className="btn-success" style={{padding:"9px 12px",marginBottom:1}} onClick={add}>+</button></div>
+    {lista.length>0&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {lista.map(p=><div key={p.id} style={{background:"#082f49",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #0369a1"}}><span style={{fontWeight:700}}>Parcela {p.parcela}</span><span style={{color:"#38bdf8",fontWeight:700}}>{p.cantidad} flushing</span><button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer"}} onClick={()=>remove(p.id)}>✕</button></div>)}
+      <div style={{background:"#0c4a6e",borderRadius:7,padding:"8px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #0369a1"}}><span style={{color:"#7dd3fc",fontWeight:700}}>TOTAL:</span><span style={{color:"#fff",fontWeight:900,fontSize:16}}>{total}</span></div>
+    </div>}
+  </div></div>;
+}
+function FlushingRecojoList({form,F,flushing}){
+  const[inp,setInp]=useState({parcela:"",cantidad:1});
+  function add(){if(!inp.parcela.trim())return;F({parcelas_flushing:[...(form.parcelas_flushing||[]),{id:Date.now().toString(),parcela:inp.parcela.trim(),cantidad:Number(inp.cantidad)||1}]});setInp({parcela:"",cantidad:1});}
+  function remove(id){F({parcelas_flushing:(form.parcelas_flushing||[]).filter(p=>p.id!==id)});}
+  const lista=form.parcelas_flushing||[];
+  const totalRec=lista.reduce((a,p)=>a+(Number(p.cantidad)||1),0);
+  const instPorParc={};flushing.filter(f=>f.tipo==="instalación"&&f.eqtr===form.eqtr).forEach(f=>{(f.parcelas_flushing||[]).forEach(p=>{instPorParc[p.parcela]=(instPorParc[p.parcela]||0)+(Number(p.cantidad)||1);});});
+  const recPorParc={};flushing.filter(f=>f.tipo==="recojo"&&f.eqtr===form.eqtr).forEach(f=>{(f.parcelas_flushing||[]).forEach(p=>{recPorParc[p.parcela]=(recPorParc[p.parcela]||0)+(Number(p.cantidad)||1);});});
+  const pendParc={};Object.entries(instPorParc).forEach(([p,v])=>{if(v-(recPorParc[p]||0)>0)pendParc[p]=v-(recPorParc[p]||0);});
+  const totalPend=Object.values(pendParc).reduce((a,b)=>a+b,0);
+  return <div style={{gridColumn:"1/-1"}}><div style={{background:"#0f172a",borderRadius:8,padding:"12px",border:"1px solid #c2410c"}}>
+    <div style={{fontSize:11,color:"#f59e0b",fontWeight:700,marginBottom:8}}>📦 PARCELAS A RECOGER — {form.eqtr}</div>
+    {Object.keys(pendParc).length>0&&<div style={{marginBottom:8,padding:"8px",background:"#1e293b",borderRadius:7}}>
+      <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>Pendiente:</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:4}}>{Object.entries(pendParc).map(([p,c])=><span key={p} style={{background:"#422006",color:"#fdba74",padding:"2px 8px",borderRadius:6,fontSize:11}}>P{p}:{c}</span>)}</div>
+      <div style={{fontSize:12,color:"#f59e0b",fontWeight:700,marginTop:4}}>Total:{totalPend}</div></div>}
+    <div style={{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap",alignItems:"flex-end"}}>
+      <label className="field" style={{flex:2,minWidth:80}}>Parcela<input className="inp" value={inp.parcela} onChange={e=>setInp(p=>({...p,parcela:e.target.value}))} placeholder="Nº"/></label>
+      <label className="field" style={{flex:1,minWidth:80}}>Cantidad<input type="number" className="inp" min="1" value={inp.cantidad} onChange={e=>setInp(p=>({...p,cantidad:e.target.value}))}/></label>
+      <button className="btn-success" style={{padding:"9px 12px",marginBottom:1}} onClick={add}>+</button></div>
+    {lista.length>0&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {lista.map(p=><div key={p.id} style={{background:"#422006",borderRadius:7,padding:"6px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #c2410c"}}><span style={{fontWeight:700}}>Parcela {p.parcela}</span><span style={{color:"#fdba74",fontWeight:700}}>{p.cantidad}</span><button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer"}} onClick={()=>remove(p.id)}>✕</button></div>)}
+      <div style={{background:"#422006",borderRadius:7,padding:"8px 10px",display:"flex",justifyContent:"space-between",border:"1px solid #c2410c"}}><span style={{color:"#fdba74",fontWeight:700}}>TOTAL:{totalRec}</span>{form.estado==="terminado"?<span style={{color:"#4ade80",fontSize:12}}>→0✅</span>:<span style={{color:"#fdba74",fontSize:12}}>⏳{Math.max(0,totalPend-totalRec)}pend.</span>}</div>
+    </div>}
+  </div></div>;
+}
+function PurgaView({purgas,setPurgas,role,canEdit,save,deleteRecord,currentUser,mangueras}){
+  const blank={eqtr:"9.1",fecha:today(),tipo:"purga",parcela:"",inhoff:"",promedio:"",caudal:"",caudal_final:"",frecuencia:"",mangueras_no_riego:0,estado:"terminado",purga_parcelas:[],pig_parcelas:[]};
+  const[form,setForm]=useState(blank);
+  const[editId,setEditId]=useState(null);
+  const[detail,setDetail]=useState(null);
+  const[fEqtr,setFEqtr]=useState("");
+  const[fTipo,setFTipo]=useState("");
+  const TIPOS=["purga","purga (pig)"];
+  const F=v=>setForm(f=>({...f,...v}));
+
+  async function submit(){
+    if(!form.fecha||!form.tipo)return;
+    const purgaParcelasSR=(form.purga_parcelas||[]).reduce((a,p)=>a+(Number(p.sin_riego)||0),0);
+    const purgaNormalMang=form.tipo==="purga"?(purgaParcelasSR>0?purgaParcelasSR:Number(form.mangueras_no_riego)||0):0;
+    const pigNoRep=form.tipo==="purga (pig)"?(form.pig_parcelas||[]).reduce((a,p)=>a+(Number(p.no_reparadas)||0),0):0;
+    const item={...form,id:editId||uid(),caudal:Number(form.caudal)||0,mangueras_no_riego:form.tipo==="purga"?purgaNormalMang:pigNoRep};
+    await save("purgas",item,setPurgas,!editId);
+    if(form.tipo==="purga"&&purgaNormalMang>0){
+      const curDb=await dbAll("mangueras");const ci=curDb.find(x=>x.id===form.eqtr);
+      const nc=(ci?ci.count:0)+purgaNormalMang;
+      await dbPut("mangueras",{id:form.eqtr,count:nc});await fbPut("mangueras",{id:form.eqtr,count:nc});
+      setMangueras(prev=>({...prev,[form.eqtr]:nc}));
+      const parcelasSR=(form.purga_parcelas||[]).filter(p=>Number(p.sin_riego)>0);
+      const revP={id:uid(),eqtr:form.eqtr,fecha:form.fecha,tipo:"revisión de fugas",enc:0,desc:0,
+        obs:"Auto purga "+form.eqtr+(parcelasSR.length>0?" - "+parcelasSR.map(p=>"P"+p.parcela+":"+p.sin_riego).join(" "):" - "+purgaNormalMang+"s/r"),
+        estado:"pendiente",pendientes_mang:purgaNormalMang,
+        pendientes_parcelas:parcelasSR.length>0?parcelasSR.map(p=>p.parcela).join(", "):form.parcela||"",
+        parcelas_reparadas:[],rev_parcelas:[],_usuario:currentUser?.nombre||"sistema",_ts:new Date().toISOString()};
+      await dbPut("revisiones_mang",revP);await fbPut("revisiones_mang",revP);
+      window._revisionesMang=[revP,...(window._revisionesMang||[])];
+      window.dispatchEvent(new Event("revisiones-updated"));
+    }
+    if(form.tipo==="purga (pig)"&&pigNoRep>=0){
+      const curDb=await dbAll("mangueras");const ci=curDb.find(x=>x.id===form.eqtr);const cc=ci?ci.count:0;
+      const nc=form.estado==="terminado"?0:cc+pigNoRep;
+      await dbPut("mangueras",{id:form.eqtr,count:nc});await fbPut("mangueras",{id:form.eqtr,count:nc});
+      setMangueras(prev=>({...prev,[form.eqtr]:nc}));
+      if(pigNoRep>0){
+        const parcelasPend=(form.pig_parcelas||[]).filter(p=>Number(p.no_reparadas)>0);
+        const revPig={id:uid(),eqtr:form.eqtr,fecha:form.fecha,tipo:"revisión de fugas",enc:0,desc:0,
+          obs:"Auto pig "+form.eqtr+(form.estado==="terminado"?" (terminado)":"")+" - "+parcelasPend.map(p=>"P"+p.parcela+":"+p.no_reparadas).join(" "),
+          estado:form.estado==="terminado"?"terminado":"pendiente",pendientes_mang:nc,
+          pendientes_parcelas:parcelasPend.map(p=>p.parcela).join(", "),
+          parcelas_reparadas:[],rev_parcelas:[],_usuario:currentUser?.nombre||"sistema",_ts:new Date().toISOString()};
+        await dbPut("revisiones_mang",revPig);await fbPut("revisiones_mang",revPig);
+        window._revisionesMang=[revPig,...(window._revisionesMang||[])];
+        window.dispatchEvent(new Event("revisiones-updated"));
+      }
+    }
+    setForm(blank);setEditId(null);
+  }
+  function startEdit(p){
+    if(!canEdit(p.fecha))return;
+    setForm({...p});setEditId(p.id);window.scrollTo(0,0);
+  }
+  const filtered=[...purgas].filter(p=>(!fEqtr||p.eqtr===fEqtr)&&(!fTipo||p.tipo===fTipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>🚿 Registro de Purgas</div>
+    <div className="card">
+      <div className="card-title">{editId?"✏️ Editando":"➕ Nueva Purga"}</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Tipo"><select className="inp" value={form.tipo} onChange={e=>F({tipo:e.target.value})}>{TIPOS.map(t=><option key={t}>{t}</option>)}</select></Fld>
+        {form.tipo==="purga"&&<>
+          <Fld l="Parcela"><input className="inp" value={form.parcela} onChange={e=>F({parcela:e.target.value})} placeholder="Nº parcela"/></Fld>
+          <Fld l="INHOFF (ml)"><input className="inp" value={form.inhoff} onChange={e=>F({inhoff:e.target.value})} placeholder="ej: 150ml"/></Fld>
+          <Fld l="Promedio (ml)"><input className="inp" value={form.promedio} onChange={e=>F({promedio:e.target.value})} placeholder="ej: 167ml"/></Fld>
+          <Fld l="Caudal (L/h)"><input type="number" className="inp" value={form.caudal} onChange={e=>F({caudal:e.target.value})} placeholder="ej: 372"/></Fld>
+          <Fld l="Frecuencia"><input className="inp" value={form.frecuencia} onChange={e=>F({frecuencia:e.target.value})} placeholder="ej: 22 dias"/></Fld>
+        </>}
+        {form.tipo==="purga (pig)"&&<>
+          <Fld l="Caudal inicial (L/h)"><input type="number" className="inp" value={form.caudal} onChange={e=>F({caudal:e.target.value})} placeholder="ej: 420"/></Fld>
+          <Fld l="Caudal final (L/h)"><input type="number" className="inp" value={form.caudal_final||""} onChange={e=>F({caudal_final:e.target.value})} placeholder="ej: 510"/></Fld>
+          <Fld l="Frecuencia"><input className="inp" value={form.frecuencia} onChange={e=>F({frecuencia:e.target.value})} placeholder="ej: 22 dias"/></Fld>
+        </>}
+        {form.tipo==="purga (pig)"&&<PigParcelasList form={form} F={F}/>}
+        {form.tipo==="purga"&&<PurgaParcelasList form={form} F={F} mangueras={mangueras}/>}
+        <Fld l="🔴 Mangueras sin riego"><input type="number" className="inp" min="0" value={form.mangueras_no_riego} onChange={e=>F({mangueras_no_riego:e.target.value})}/></Fld>
+        <Fld l="Estado labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+      </div>
+      {RESET_TIPOS.includes(form.tipo)&&<div className="reset-info">🔄 Reiniciará el contador de días para <strong>{form.eqtr}</strong></div>}
+      {form.tipo==="purga (pig)"&&<div style={{marginTop:6,padding:"8px 12px",background:"#052e16",borderRadius:8,fontSize:12,color:"#4ade80",border:"1px solid #16a34a"}}>
+        🐷 <strong>Purga pig:</strong> Las mangueras encontradas se registran y luego el contador queda en <strong>0</strong> (todas reparadas en el proceso).
+      </div>}
+      {form.tipo==="purga"&&Number(form.mangueras_no_riego)>0&&<div style={{marginTop:6,padding:"8px 12px",background:"#450a0a",borderRadius:8,fontSize:12,color:"#fca5a5",border:"1px solid #dc2626"}}>
+        🔴 Se sumarán <strong>{form.mangueras_no_riego}</strong> al contador de <strong>{form.eqtr}</strong>. Actual: <strong style={{color:"#f87171"}}>{mangueras?.[form.eqtr]||0}</strong> → Resultará en: <strong style={{color:"#fbbf24"}}>{(mangueras?.[form.eqtr]||0)+Number(form.mangueras_no_riego||0)}</strong> pendientes.
+      </div>}
+      <div style={{display:"flex",gap:8,marginTop:12}}>
+        <button className="btn-primary" onClick={submit}>{editId?"💾 Actualizar":"✅ Guardar"}</button>
+        {editId&&<button className="btn-secondary" onClick={()=>{setForm(blank);setEditId(null);}}>Cancelar</button>}
+      </div>
+    </div>
+    <div style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap"}}>
+      <select className="inp" style={{flex:1,minWidth:110}} value={fEqtr} onChange={e=>setFEqtr(e.target.value)}><option value="">Todos EQ/TR</option>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select>
+      <select className="inp" style={{flex:1,minWidth:130}} value={fTipo} onChange={e=>setFTipo(e.target.value)}><option value="">Todos tipos</option>{TIPOS.map(t=><option key={t}>{t}</option>)}</select>
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Historial ({filtered.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Tipo</th><th>Estado</th><th>Caudal</th><th>Usuario</th><th>🔴</th><th>Días</th><th>Acc.</th></tr></thead>
+          <tbody>{filtered.map(p=>{const d=ddiff(p.fecha,today());return(
+            <tr key={p.id}>
+              <td style={{fontWeight:700}}>{p.eqtr}</td><td>{fmt(p.fecha)}</td>
+              <td><span className="badge" style={{background:tipoBg(p.tipo),fontSize:10}}>{p.tipo}</span></td>
+              <td><span className="badge" style={{background:p.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{p.estado==="pendiente"?"⏳ Pend":"✅ Turno ✓"}</span></td>
+              <td style={{color:"#94a3b8",fontSize:11}}>{p._usuario||"sistema"}</td>
+              <td>
+                {p.mangueras_no_riego>0
+                  ?<span style={{color:"#f87171",fontWeight:700}}>{p.mangueras_no_riego}{p.tipo==="purga (pig)"&&<span style={{fontSize:9,color:"#4ade80",marginLeft:3}}>→0</span>}</span>
+                  :<span style={{color:"#4ade80",fontWeight:700}}>0</span>}
+              </td>
+              <td><span style={{color:dColor(d),fontWeight:700}}>{d}d</span></td>
+              <td><div style={{display:"flex",gap:3}}>
+                <button className="btn-ico" style={{background:"#1e3a5f",color:"#7dd3fc"}} onClick={()=>setDetail(p)}>👁</button>
+                {canEdit(p.fecha)&&<button className="btn-ico" style={{background:"#312e81",color:"#a5b4fc"}} onClick={()=>startEdit(p)}>✏️</button>}
+                {role==="admin"&&<button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={()=>deleteRecord("purgas",p.id,setPurgas)}>🗑</button>}
+              </div></td>
+            </tr>
+          );})}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}>
+      <DRow title={`🚿 ${detail.eqtr} — ${fmt(detail.fecha)}`} rows={[
+        ["EQ/TR",detail.eqtr],["Fecha",fmt(detail.fecha)],["Tipo",detail.tipo],
+        ...(detail.tipo==="purga"?[
+          ["Parcela",detail.parcela||"—"],["INHOFF",detail.inhoff||"—"],
+          ["Promedio",detail.promedio||"—"],["Caudal",detail.caudal||"—"],
+          ["Frecuencia",detail.frecuencia||"—"],
+        ]:[]),
+        ...(detail.tipo==="purga (pig)"||detail.tipo==="instalación de flushing"?[
+          ["Caudal inicial",detail.caudal||"—"],["Caudal final",detail.caudal_final||"—"],
+          ["Frecuencia",detail.frecuencia||"—"],
+        ]:[]),
+        ["🔴 Mang. sin riego",detail.mangueras_no_riego||0],
+        ["Días desde purga",ddiff(detail.fecha,today())+"d"],
+        ["Estado labor",detail.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo"],
+        ["Registrado por",detail._usuario||"sistema"],
+        ["Fecha registro",fmtTs(detail._ts)],
+        ["Reinicia contador",RESET_TIPOS.includes(detail.tipo)?"✅ Sí":"❌ No"],
+      ]}/>
+    </Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// MANGUERAS
+// ════════════════════════════════════════════
+function ParcelasList({form,F,mangueras}){
+  const[parcelaInput,setParcelaInput]=useState({parcela:"",reparadas:0});
+
+  function addParcela(){
+    if(!parcelaInput.parcela.trim())return;
+    const nueva={parcela:parcelaInput.parcela.trim(),reparadas:Number(parcelaInput.reparadas)||0,id:Date.now().toString()};
+    const lista=[...(form.parcelas_reparadas||[]),nueva];
+    F({parcelas_reparadas:lista});
+    setParcelaInput({parcela:"",reparadas:0});
+  }
+
+  function removeParcela(id){
+    F({parcelas_reparadas:(form.parcelas_reparadas||[]).filter(p=>p.id!==id)});
+  }
+
+  const totalReparadas=(form.parcelas_reparadas||[]).reduce((a,p)=>a+(p.reparadas||0),0);
+  const cur=mangueras?.[form.eqtr]||0;
+  const pendientesFinal=form.estado==="pendiente"?Math.max(0,cur-totalReparadas):0;
+
+  return <div style={{gridColumn:"1/-1"}}>
+    {/* Lista de parcelas reparadas */}
+    <div style={{background:"#0f172a",borderRadius:8,padding:"10px 12px",marginBottom:8,border:"1px solid #334155"}}>
+      <div style={{fontSize:11,color:"#64748b",fontWeight:700,marginBottom:8,textTransform:"uppercase"}}>
+        Parcelas trabajadas en este turno
+      </div>
+      {/* Agregar parcela */}
+      <div style={{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap"}}>
+        <input
+          className="inp" style={{flex:2,minWidth:80}}
+          value={parcelaInput.parcela}
+          onChange={e=>setParcelaInput(p=>({...p,parcela:e.target.value}))}
+          placeholder="Nº parcela (ej: 12)"/>
+        <input
+          type="number" className="inp" style={{flex:1,minWidth:70}}
+          value={parcelaInput.reparadas}
+          onChange={e=>setParcelaInput(p=>({...p,reparadas:e.target.value}))}
+          placeholder="Reparadas"
+          min="0"/>
+        <button className="btn-success" style={{padding:"8px 12px",fontSize:13}} onClick={addParcela}>+ Agregar</button>
+      </div>
+      {/* Lista de parcelas agregadas */}
+      {(form.parcelas_reparadas||[]).length===0
+        ?<p style={{color:"#475569",fontSize:12}}>Agrega las parcelas trabajadas una por una.</p>
+        :<div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+          {(form.parcelas_reparadas||[]).map(p=>(
+            <div key={p.id} style={{background:"#1e293b",borderRadius:7,padding:"5px 10px",display:"flex",alignItems:"center",gap:6,border:"1px solid #334155"}}>
+              <span style={{color:"#38bdf8",fontWeight:700}}>Parcela {p.parcela}</span>
+              <span style={{color:"#4ade80",fontSize:12}}>✅ {p.reparadas} rep.</span>
+              <button style={{background:"none",border:"none",color:"#ef4444",cursor:"pointer",fontSize:14,padding:"0 2px"}} onClick={()=>removeParcela(p.id)}>✕</button>
+            </div>
+          ))}
+        </div>}
+      {/* Resumen */}
+      {(form.parcelas_reparadas||[]).length>0&&(
+        <div style={{marginTop:8,padding:"6px 10px",background:"#1e293b",borderRadius:6,fontSize:12}}>
+          <span style={{color:"#4ade80"}}>Total reparadas este turno: <strong>{totalReparadas}</strong></span>
+          {form.estado==="terminado"&&<span style={{color:"#4ade80",marginLeft:10}}>→ Contador quedará en <strong>0</strong> ✅</span>}
+        </div>
+      )}
+    </div>
+    {/* Si es pendiente: mostrar mangueras que quedan sin reparar */}
+    {form.estado==="pendiente"&&<>
+      <div style={{padding:"8px 12px",background:"#431a03",borderRadius:8,fontSize:12,color:"#fdba74",border:"1px solid #c2410c",marginBottom:8}}>
+        ⏳ Pendiente — indica las parcelas y mangueras que faltan por reparar.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+        <label className="field">Mangueras sin reparar (quedan pendientes)
+          <input type="number" className="inp" min="0"
+            value={form.pendientes_mang||0}
+            onChange={e=>F({pendientes_mang:e.target.value})}
+            placeholder="ej: 5"/>
+        </label>
+        <label className="field">Parcelas pendientes (separadas por coma)
+          <input className="inp"
+            value={form.pendientes_parcelas||""}
+            onChange={e=>F({pendientes_parcelas:e.target.value})}
+            placeholder="ej: 15, 23, 30"/>
+        </label>
+      </div>
+      {Number(form.pendientes_mang)>0&&(
+        <div style={{marginTop:6,padding:"6px 10px",background:"#1e293b",borderRadius:6,fontSize:12}}>
+          <span style={{color:"#f87171"}}>Contador quedará en: <strong style={{fontSize:15}}>{form.pendientes_mang}</strong> mangueras pendientes</span>
+        </div>
+      )}
+    </>}
+    {form.estado==="terminado"&&<div style={{padding:"8px 12px",background:"#052e16",borderRadius:8,fontSize:12,color:"#4ade80",border:"1px solid #16a34a",marginTop:4}}>
+      ✅ Turno completo — todas las mangueras de <strong>{form.eqtr}</strong> quedarán en <strong>0</strong>.
+    </div>}
+  </div>;
+}
+
+function MangView({mangueras,setMangueras,purgas,role,showToast,currentUser,save,deleteRecord}){
+  const blank={eqtr:"9.1",fecha:today(),tipo:"revisión de fugas",enc:0,desc:0,obs:"",estado:"terminado",pendientes_mang:0,pendientes_parcelas:"",parcelas_reparadas:[],rev_parcelas:[]};
+  const[form,setForm]=useState(blank);
+  const[editId,setEditId]=useState(null);
+  const[revisiones,setRevisiones]=useState([]);
+  const[detail,setDetail]=useState(null);
+  const F=v=>setForm(f=>({...f,...v}));
+
+  useEffect(()=>{
+    // Cargar desde IndexedDB local primero
+    dbAll("revisiones_mang").then(d=>{
+      if(d.length>0)setRevisiones(d.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")));
+    }).catch(()=>{});
+    // Cargar desde Firebase directamente
+    if(window._fbDB){
+      window._fbDB.ref("revisiones_mang").get().then(snap=>{
+        const data=snap.val();
+        if(data){
+          const items=Object.values(data).filter(Boolean).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+          setRevisiones(items);
+        }
+      }).catch(()=>{});
+    }
+    // Escuchar actualizaciones del listener global
+    const onUpdate=()=>{if(window._revisionesMang)setRevisiones([...window._revisionesMang]);};
+    window.addEventListener("revisiones-updated",onUpdate);
+    return()=>window.removeEventListener("revisiones-updated",onUpdate);
+  },[]);
+
+  async function submit(){
+    const enc=Number(form.enc)||0;
+    const descParcelas=(form.rev_parcelas||[]).reduce((a,p)=>a+(Number(p.reparadas)||0),0);
+    const desc=form.tipo==="revisión de fugas"?(descParcelas||Number(form.desc)||0):Number(form.desc)||0;
+    const cur=mangueras[form.eqtr]||0;
+    let nv;
+    if(form.tipo==="revisión de fugas"){
+      // Descontar reparadas — nunca baja de 0
+      nv=Math.max(0,cur-desc);
+    } else if(form.tipo==="cero fugas"){
+      // Si turno completo → resetea a 0 (todas reparadas)
+      // Si pendiente → descuenta las reparadas y deja las que faltan
+      if(form.estado==="pendiente"){
+        const pendMang=Number(form.pendientes_mang)||0;
+        nv=pendMang; // quedan estas sin reparar todavía
+      } else {
+        nv=0; // turno completo → todas reparadas
+      }
+    } else {
+      // Purga encontradas — sumar al acumulado
+      nv=cur+enc;
+    }
+    await dbPut("mangueras",{id:form.eqtr,count:nv});
+    setMangueras(prev=>({...prev,[form.eqtr]:nv}));
+    // guardar historial revisión
+    const item={id:editId||uid(),...form,enc:Number(form.enc)||0,desc:Number(form.desc)||0,resultado:nv,_usuario:currentUser?.nombre||"",_ts:new Date().toISOString()};
+    // Guardar local + Firebase
+    try{
+      await dbPut("revisiones_mang",item);
+      await fbPut("revisiones_mang",item);
+      setRevisiones(prev=>{const i=prev.findIndex(x=>x.id===item.id);return i>=0?prev.map(x=>x.id===item.id?item:x):[item,...prev];});
+    }catch(e){console.warn("Error guardando revisión:",e);}
+    // Sincronizar mangueras a Firebase
+    await fbPut("mangueras",{id:form.eqtr,count:nv});
+    // Notificación al admin
+    const notif={id:uid(),store:"revisiones_mang",itemId:item.id,usuario:currentUser?.nombre||"",usuarioId:currentUser?.id,eqtr:form.eqtr,tipo:form.tipo,fecha:form.fecha,ts:new Date().toISOString(),leida:false,resumen:`REVISIÓN MANGUERAS — EQ/TR ${form.eqtr} — ${form.tipo} — ${fmt(form.fecha)} — Estado: ${form.estado}`};
+    try{await dbPut("notificaciones",notif);await fbPut("notificaciones",notif);}catch(e){}
+    showToast("✅ Revisión guardada");
+    setForm(blank);setEditId(null);
+  }
+
+  async function delRev(id){
+    if(role!=="admin")return;
+    try{
+      await dbDel("revisiones_mang",id);
+      await fbDel("revisiones_mang",id);
+      setRevisiones(prev=>prev.filter(x=>x.id!==id));
+    }catch(e){console.warn("Error eliminando revisión:",e);}
+    showToast("🗑️ Eliminado");
+  }
+
+  const sorted=Object.entries(mangueras).map(([k,v])=>({eqtr:k,count:v})).sort((a,b)=>b.count-a.count);
+  const total=Object.values(mangueras).reduce((a,b)=>a+b,0);
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>🔴 Mangueras que no Riegan</div>
+    <div className="kpi-grid">
+      <KPI v={total} l="Total sin riego" c="#ef4444" i="🔴"/>
+      <KPI v={sorted.filter(x=>x.count>0).length} l="EQ/TR afectados" c="#f97316" i="📍"/>
+      <KPI v={revisiones.length} l="Revisiones registradas" c="#6366f1" i="📋"/>
+    </div>
+    <div className="card">
+      <div className="card-title">{editId?"✏️ Editar":"➕ Registrar"} Revisión de Mangueras</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Tipo"><select className="inp" value={form.tipo} onChange={e=>F({tipo:e.target.value})}>
+          <option value="revisión de fugas">Revisión de fugas — descontar</option>
+          <option value="cero fugas">✅ Cero fugas — sin mangueras sin riego</option>
+          <option value="purga">Purga — sumar encontradas</option>
+        </select></Fld>
+        {form.tipo==="revisión de fugas"&&<RevParcelasList form={form} F={F}/>}
+        {form.tipo==="purga"&&<Fld l="Mangueras encontradas sin riego"><input type="number" className="inp" min="0" value={form.enc} onChange={e=>F({enc:e.target.value})}/></Fld>}
+        {form.tipo==="cero fugas"&&<ParcelasList form={form} F={F} mangueras={mangueras}/>}
+        <Fld l="Observación"><input className="inp" value={form.obs} onChange={e=>F({obs:e.target.value})}/></Fld>
+        <Fld l="Estado de la labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+      </div>
+      <div style={{padding:"8px 10px",background:"#0f172a",borderRadius:7,fontSize:13,marginTop:8}}>
+        <strong>{form.eqtr}</strong>: <strong style={{color:"#f87171",fontSize:15}}>{mangueras[form.eqtr]||0}</strong> sin riego actualmente
+        {form.tipo==="revisión de fugas"&&Number(form.desc)>0&&<span style={{marginLeft:8,color:"#4ade80"}}>
+          → Quedará en: <strong style={{fontSize:15}}>{Math.max(0,(mangueras[form.eqtr]||0)-Number(form.desc||0))}</strong>
+          {Number(form.desc||0)>(mangueras[form.eqtr]||0)&&<span style={{color:"#fbbf24",marginLeft:6}}>(reparaste más de las registradas — queda en 0 ✅)</span>}
+        </span>}
+        {form.tipo!=="revisión de fugas"&&form.tipo!=="cero fugas"&&Number(form.enc)>0&&<span style={{marginLeft:8,color:"#f87171"}}>
+          → Quedará en: <strong style={{fontSize:15}}>{(mangueras[form.eqtr]||0)+Number(form.enc||0)}</strong>
+        </span>}
+        {form.tipo==="cero fugas"&&form.estado==="terminado"&&<span style={{marginLeft:8,color:"#4ade80"}}> → Quedará en: <strong style={{fontSize:15}}>0</strong> ✅</span>}
+        {form.tipo==="cero fugas"&&form.estado==="pendiente"&&Number(form.pendientes_mang)>0&&<span style={{marginLeft:8,color:"#fdba74"}}> → Quedará en: <strong style={{fontSize:15}}>{form.pendientes_mang}</strong> pendientes ⏳</span>}
+      </div>
+      <div style={{display:"flex",gap:8,marginTop:10}}>
+        <button className="btn-primary" onClick={submit}>{editId?"💾 Actualizar":"✅ Guardar"}</button>
+        {editId&&<button className="btn-secondary" onClick={()=>{setForm(blank);setEditId(null);}}>Cancelar</button>}
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-title">📊 Estado por EQ/TR — Total: <span style={{color:"#f87171"}}>{total}</span></div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Sin riego</th><th>Última purga</th><th>Parcelas pend.</th><th>Barra</th></tr></thead>
+          <tbody>{sorted.map(({eqtr,count})=>{
+            const lr=getLastReset(eqtr,purgas);
+            const ultRev=[...revisiones].filter(r=>r.eqtr===eqtr&&r.tipo==="cero fugas"&&r.estado==="pendiente").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+            return <tr key={eqtr}>
+              <td style={{fontWeight:700}}>{eqtr}</td>
+              <td><span style={{fontWeight:800,fontSize:15,color:count>0?"#f87171":"#4ade80"}}>{count}</span></td>
+              <td>{lr?fmt(lr.fecha):<span style={{color:"#475569"}}>—</span>}</td>
+              <td>{ultRev&&ultRev.pendientes_parcelas?<div><span style={{color:"#fdba74",fontSize:11}}>{ultRev.pendientes_parcelas}</span><span style={{color:"#94a3b8",fontSize:10,marginLeft:4}}>({ultRev.pendientes_mang||0} mang.)</span></div>:<span style={{color:"#475569",fontSize:11}}>—</span>}</td>
+              <td><div className="bar-bg"><div className="bar-fill" style={{background:count>20?"#dc2626":count>5?"#f59e0b":"#10b981",width:`${Math.min(100,(count/60)*100)}%`}}/></div></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Historial de Revisiones ({revisiones.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Tipo</th><th>Cant.</th><th>Estado</th><th>Usuario</th><th>Acc.</th></tr></thead>
+          <tbody>{revisiones.map(r=><tr key={r.id}>
+            <td style={{fontWeight:700}}>{r.eqtr}</td>
+            <td>{fmt(r.fecha)}</td>
+            <td style={{fontSize:11}}>{r.tipo}</td>
+            <td>
+              {r.tipo==="revisión de fugas"&&<strong style={{color:"#4ade80"}}>-{r.desc}</strong>}
+              {r.tipo==="cero fugas"&&r.estado==="terminado"&&<div>
+                <strong style={{color:"#22c55e"}}>→0 ✅</strong>
+                {(r.parcelas_reparadas||[]).length>0&&<div style={{fontSize:10,color:"#4ade80"}}>{(r.parcelas_reparadas||[]).map(p=>`P${p.parcela}:${p.reparadas}`).join(" | ")}</div>}
+              </div>}
+              {r.tipo==="cero fugas"&&r.estado==="pendiente"&&<div>
+                <strong style={{color:"#fdba74"}}>{r.pendientes_mang||0} pend.</strong>
+                {(r.parcelas_reparadas||[]).length>0&&<div style={{fontSize:10,color:"#4ade80"}}>{(r.parcelas_reparadas||[]).map(p=>`P${p.parcela}:${p.reparadas}`).join(" | ")}</div>}
+                {r.pendientes_parcelas&&<div style={{fontSize:10,color:"#f87171"}}>Faltan: {r.pendientes_parcelas}</div>}
+              </div>}
+              {r.tipo==="purga"&&<strong style={{color:"#f87171"}}>+{r.enc}</strong>}
+            </td>
+            <td><span className="badge" style={{background:r.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{r.estado==="pendiente"?"⏳ Pend":"✅ Turno ✓"}</span></td>
+            <td style={{color:"#94a3b8",fontSize:11}}>{r._usuario||"—"}</td>
+            <td><div style={{display:"flex",gap:3}}>
+              <button className="btn-ico" style={{background:"#1e3a5f",color:"#7dd3fc"}} onClick={()=>setDetail(r)}>👁</button>
+              {(role==="admin"||(r._usuario===currentUser?.nombre&&isToday(r.fecha)))&&<button className="btn-ico" style={{background:"#312e81",color:"#a5b4fc"}} onClick={()=>{setForm({...r,enc:r.enc?.toString(),desc:r.desc?.toString()});setEditId(r.id);}}>✏️</button>}
+              {role==="admin"&&<button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={()=>delRev(r.id)}>🗑</button>}
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}><DRow title={`🔴 Revisión — ${detail.eqtr}`} rows={[["EQ/TR",detail.eqtr],["Fecha",fmt(detail.fecha)],["Tipo",detail.tipo],["Cantidad",detail.tipo==="revisión de fugas"?"-"+detail.desc:"+"+detail.enc],["Estado",detail.estado==="pendiente"?"⏳ Pendiente":"✅ Turno completo"],...(detail.tipo==="cero fugas"&&(detail.parcelas_reparadas||[]).length>0?[["Parcelas reparadas",(detail.parcelas_reparadas||[]).map(p=>`Parcela ${p.parcela}: ${p.reparadas} rep.`).join(" | ")],["Total reparadas",(detail.parcelas_reparadas||[]).reduce((a,p)=>a+(p.reparadas||0),0)]]:[]),...(detail.tipo==="cero fugas"&&detail.estado==="pendiente"?[["Mangueras pendientes",detail.pendientes_mang||0],["Parcelas pendientes",detail.pendientes_parcelas||"—"]]:[]),["Observación",detail.obs||"—"],["Registrado por",detail._usuario||"—"]]}/></Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// FLUSHING
+// ════════════════════════════════════════════
+function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToast,mangueras,setMangueras}){
+  const blank={eqtr:"9.1",fecha:today(),tipo:"instalación",obs:"",estado:"terminado",parcelas_flushing:[],mangueras_reparadas:0};
+  const[form,setForm]=useState(blank);
+  const[detail,setDetail]=useState(null);
+  const F=v=>setForm(f=>({...f,...v}));
+
+  async function submit(){
+    const item={id:uid(),...form,recogido:form.tipo==="recojo",fechaRecojo:form.tipo==="recojo"?form.fecha:null};
+    await save("flushing",item,setFlushing);setForm(blank);
+  }
+  async function marcar(id){
+    if(role!=="admin"){showToast("Solo el admin puede hacer esto","warn");return;}
+    const item=flushing.find(f=>f.id===id);if(!item)return;
+    await save("flushing",{...item,recogido:true,fechaRecojo:today()},setFlushing,false);
+  }
+  const instalados=flushing.filter(f=>!f.recogido&&f.tipo==="instalación");
+  const recogidos=flushing.filter(f=>f.recogido);
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>💧 Gestión de Flushing</div>
+    <div className="kpi-grid">
+      <KPI v={instalados.length} l="Flushing activo" c="#0891b2" i="✅"/>
+      <KPI v={recogidos.length} l="Recogido" c="#64748b" i="📦"/>
+    </div>
+    <div className="card">
+      <div className="card-title">➕ Nueva Labor</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Tipo"><select className="inp" value={form.tipo} onChange={e=>F({tipo:e.target.value})}><option value="instalación">Instalación de Flushing</option><option value="recojo">Recojo de Flushing</option></select></Fld>
+        <Fld l="Observación"><input className="inp" value={form.obs} onChange={e=>F({obs:e.target.value})}/></Fld>
+        <Fld l="Estado labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+        {form.tipo==="instalación"&&<FlushingParcelasList form={form} F={F}/>}
+        {form.tipo==="recojo"&&<FlushingRecojoList form={form} F={F} flushing={flushing}/>}
+      </div>
+      <button className="btn-primary" style={{marginTop:10}} onClick={submit}>✅ Guardar</button>
+    </div>
+    <div className="card">
+      <div className="card-title">✅ Con Flushing Instalado ({instalados.length})</div>
+      {instalados.length===0?<p style={{color:"#475569",fontSize:13}}>Sin flushing activo.</p>:
+        <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+          {instalados.map(f=><div key={f.id} style={{background:"#082f49",borderRadius:10,padding:"10px 14px",border:"1px solid #0369a1",cursor:"pointer",minWidth:110}} onClick={()=>setDetail(f)}>
+            <div style={{fontWeight:800,color:"#38bdf8",fontSize:15}}>{f.eqtr}</div>
+            <div style={{fontSize:11,color:"#94a3b8"}}>{fmt(f.fecha)}</div>
+            <div style={{fontSize:11,color:"#64748b"}}>{ddiff(f.fecha,today())}d instalado</div>
+            <div style={{fontSize:10,color:"#475569"}}>{f._usuario||""}</div>
+            {role==="admin"&&<div style={{display:"flex",gap:4,marginTop:6}}>
+              <button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();marcar(f.id);}}>Recogido</button>
+              <button className="btn-ico" style={{background:"#450a0a",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();deleteRecord("flushing",f.id,setFlushing);}}>🗑</button>
+            </div>}
+          </div>)}
+        </div>}
+    </div>
+    <div className="card">
+      <div className="card-title">📦 Flushing Recogido ({recogidos.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Instalación</th><th>Recojo</th><th>Días</th><th>Usuario</th>{role==="admin"&&<th>Acc.</th>}</tr></thead>
+          <tbody>{recogidos.map(f=><tr key={f.id} style={{cursor:"pointer"}} onClick={()=>setDetail(f)}>
+            <td style={{fontWeight:700}}>{f.eqtr}</td><td>{fmt(f.fecha)}</td><td>{fmt(f.fechaRecojo)}</td>
+            <td>{ddiff(f.fecha,f.fechaRecojo)}d</td>
+            <td style={{color:"#94a3b8",fontSize:11}}>{f._usuario||"—"}</td>
+            {role==="admin"&&<td><button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={e=>{e.stopPropagation();deleteRecord("flushing",f.id,setFlushing);}}>🗑</button></td>}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}>
+      <DRow title={`💧 Flushing — ${detail.eqtr}`} rows={[
+        ["EQ/TR",detail.eqtr],["F. Instalación",fmt(detail.fecha)],["Tipo",detail.tipo],
+        ["Estado",detail.recogido?"Recogido":"Instalado"],["F. Recojo",detail.fechaRecojo?fmt(detail.fechaRecojo):"—"],
+        ["Días instalado",ddiff(detail.fecha,detail.fechaRecojo||today())+"d"],
+        ["Registrado por",detail._usuario||"—"],["Observación",detail.obs||"—"],
+      ]}/>
+    </Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// RECOJO
+// ════════════════════════════════════════════
+function RecojoView({recojo,setRecojo,role,canEdit,save,deleteRecord}){
+  const blank={eqtr:"9.1",fecha:today(),hectareas:"",paquetes:"",obs:"",estado:"terminado"};
+  const[form,setForm]=useState(blank);
+  const[editId,setEditId]=useState(null);
+  const[detail,setDetail]=useState(null);
+  const F=v=>setForm(f=>({...f,...v}));
+
+  async function submit(){
+    const item={id:editId||uid(),...form,hectareas:parseFloat(form.hectareas)||0,paquetes:parseInt(form.paquetes)||0};
+    await save("recojo",item,setRecojo,!editId);setForm(blank);setEditId(null);
+  }
+  const sorted=[...recojo].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const tHa=recojo.reduce((a,r)=>a+(r.hectareas||0),0);
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>📦 Recojo de Manguera</div>
+    <div className="kpi-grid">
+      <KPI v={tHa.toFixed(1)+" ha"} l="Total hectáreas" c="#f59e0b" i="🌾"/>
+      <KPI v={recojo.reduce((a,r)=>a+(r.paquetes||0),0)} l="Total paquetes" c="#10b981" i="📦"/>
+    </div>
+    <div className="card">
+      <div className="card-title">{editId?"✏️ Editar":"➕ Nuevo"} Recojo</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Hectáreas"><input type="number" className="inp" step="0.1" min="0" value={form.hectareas} onChange={e=>F({hectareas:e.target.value})} placeholder="ej: 2.5"/></Fld>
+        <Fld l="Nº paquetes"><input type="number" className="inp" min="0" value={form.paquetes} onChange={e=>F({paquetes:e.target.value})} placeholder="ej: 12"/></Fld>
+        <Fld l="Observación"><input className="inp" value={form.obs} onChange={e=>F({obs:e.target.value})}/></Fld>
+        <Fld l="Estado de la labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+      </div>
+      <div style={{display:"flex",gap:8,marginTop:10}}>
+        <button className="btn-primary" onClick={submit}>{editId?"💾 Actualizar":"✅ Guardar"}</button>
+        {editId&&<button className="btn-secondary" onClick={()=>{setForm(blank);setEditId(null);}}>Cancelar</button>}
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Historial ({sorted.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Ha.</th><th>Paq.</th><th>Estado</th><th>Usuario</th><th>Acc.</th></tr></thead>
+          <tbody>{sorted.map(r=><tr key={r.id}>
+            <td style={{fontWeight:700}}>{r.eqtr}</td><td>{fmt(r.fecha)}</td>
+            <td><strong style={{color:"#f59e0b"}}>{r.hectareas}ha</strong></td>
+            <td><strong style={{color:"#10b981"}}>{r.paquetes}</strong></td>
+            <td><span className="badge" style={{background:r.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{r.estado==="pendiente"?"⏳":"✅"}</span></td>
+            <td style={{color:"#94a3b8",fontSize:11}}>{r._usuario||"—"}</td>
+            <td><div style={{display:"flex",gap:3}}>
+              <button className="btn-ico" style={{background:"#1e3a5f",color:"#7dd3fc"}} onClick={()=>setDetail(r)}>👁</button>
+              {canEdit(r.fecha)&&<button className="btn-ico" style={{background:"#312e81",color:"#a5b4fc"}} onClick={()=>{setForm({...r,hectareas:r.hectareas?.toString(),paquetes:r.paquetes?.toString()});setEditId(r.id);}}>✏️</button>}
+              {role==="admin"&&<button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={()=>deleteRecord("recojo",r.id,setRecojo)}>🗑</button>}
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}><DRow title={`📦 Recojo — ${detail.eqtr}`} rows={[["EQ/TR",detail.eqtr],["Fecha",fmt(detail.fecha)],["Hectáreas",`${detail.hectareas} ha`],["Paquetes",detail.paquetes],["Registrado por",detail._usuario||"—"],["Observación",detail.obs||"—"]]}/></Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// TENDIDO
+// ════════════════════════════════════════════
+function TendidoView({tendido,setTendido,role,canEdit,save,deleteRecord}){
+  const blank={eqtr:"9.1",fecha:today(),hectareas:"",parcela:"",obs:"",estado:"terminado"};
+  const[form,setForm]=useState(blank);
+  const[editId,setEditId]=useState(null);
+  const[detail,setDetail]=useState(null);
+  const F=v=>setForm(f=>({...f,...v}));
+
+  async function submit(){
+    const item={id:editId||uid(),...form,hectareas:parseFloat(form.hectareas)||0};
+    await save("tendido",item,setTendido,!editId);setForm(blank);setEditId(null);
+  }
+  const sorted=[...tendido].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>🌾 Tendido de Manguera</div>
+    <div className="kpi-grid">
+      <KPI v={tendido.reduce((a,t)=>a+(t.hectareas||0),0).toFixed(1)+" ha"} l="Total hectáreas" c="#10b981" i="🌾"/>
+      <KPI v={tendido.length} l="Registros" c="#6366f1" i="📋"/>
+    </div>
+    <div className="card">
+      <div className="card-title">{editId?"✏️ Editar":"➕ Nuevo"} Tendido</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Hectáreas"><input type="number" className="inp" step="0.1" min="0" value={form.hectareas} onChange={e=>F({hectareas:e.target.value})} placeholder="ej: 1.5"/></Fld>
+        <Fld l="Nº parcela"><input className="inp" value={form.parcela} onChange={e=>F({parcela:e.target.value})} placeholder="ej: 12"/></Fld>
+        <Fld l="Observación"><input className="inp" value={form.obs} onChange={e=>F({obs:e.target.value})}/></Fld>
+        <Fld l="Estado de la labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+      </div>
+      <div style={{display:"flex",gap:8,marginTop:10}}>
+        <button className="btn-primary" onClick={submit}>{editId?"💾 Actualizar":"✅ Guardar"}</button>
+        {editId&&<button className="btn-secondary" onClick={()=>{setForm(blank);setEditId(null);}}>Cancelar</button>}
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Historial ({sorted.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Ha.</th><th>Parcela</th><th>Estado</th><th>Usuario</th><th>Acc.</th></tr></thead>
+          <tbody>{sorted.map(t=><tr key={t.id}>
+            <td style={{fontWeight:700}}>{t.eqtr}</td><td>{fmt(t.fecha)}</td>
+            <td><strong style={{color:"#10b981"}}>{t.hectareas}ha</strong></td>
+            <td>{t.parcela||"—"}</td>
+            <td><span className="badge" style={{background:t.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{t.estado==="pendiente"?"⏳":"✅"}</span></td>
+            <td style={{color:"#94a3b8",fontSize:11}}>{t._usuario||"—"}</td>
+            <td><div style={{display:"flex",gap:3}}>
+              <button className="btn-ico" style={{background:"#1e3a5f",color:"#7dd3fc"}} onClick={()=>setDetail(t)}>👁</button>
+              {canEdit(t.fecha)&&<button className="btn-ico" style={{background:"#312e81",color:"#a5b4fc"}} onClick={()=>{setForm({...t,hectareas:t.hectareas?.toString()});setEditId(t.id);}}>✏️</button>}
+              {role==="admin"&&<button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={()=>deleteRecord("tendido",t.id,setTendido)}>🗑</button>}
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}><DRow title={`🌾 Tendido — ${detail.eqtr}`} rows={[["EQ/TR",detail.eqtr],["Fecha",fmt(detail.fecha)],["Hectáreas",`${detail.hectareas} ha`],["Parcela",detail.parcela||"—"],["Registrado por",detail._usuario||"—"],["Observación",detail.obs||"—"]]}/></Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// C.U.
+// ════════════════════════════════════════════
+function CUView({cu,setCu,role,canEdit,save,deleteRecord}){
+  const blank={eqtr:"9.1",fecha:today(),mref:"",rev:"",func:"",pct:"",obs:"",estado:"terminado"};
+  const[form,setForm]=useState(blank);
+  const[editId,setEditId]=useState(null);
+  const[detail,setDetail]=useState(null);
+  const F=v=>setForm(f=>({...f,...v}));
+  const cuVal=()=>{const r=parseInt(form.rev)||0,f=parseInt(form.func)||0;if(r>0&&f>0)return((f/r)*100).toFixed(1);return form.pct||"";};
+  const cv=cuVal();
+  function cuC(v){return v>=85?"#22c55e":v>=70?"#f97316":"#ef4444";}
+
+  async function submit(){
+    const item={id:editId||uid(),...form,rev:parseInt(form.rev)||0,func:parseInt(form.func)||0,cu:parseFloat(cv)||0};
+    await save("cu",item,setCu,!editId);setForm(blank);setEditId(null);
+  }
+  const sorted=[...cu].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const avg=cu.length?(cu.reduce((a,c)=>a+(c.cu||0),0)/cu.length).toFixed(1):0;
+
+  return <div className="page">
+    <div style={{fontWeight:800,fontSize:17,marginBottom:12}}>📐 Evaluación de C.U.</div>
+    <div className="kpi-grid">
+      <KPI v={avg+"%"} l="Promedio C.U." c="#6366f1" i="📐"/>
+      <KPI v={cu.length} l="Evaluaciones" c="#10b981" i="📋"/>
+    </div>
+    <div className="card">
+      <div className="card-title">{editId?"✏️ Editar":"➕ Nueva"} Evaluación</div>
+      <div className="fgrid">
+        <Fld l="EQ/TR"><select className="inp" value={form.eqtr} onChange={e=>F({eqtr:e.target.value})}>{ALL_EQTR.map(e=><option key={e}>{e}</option>)}</select></Fld>
+        <Fld l="Fecha"><input type="date" className="inp" value={form.fecha} max={role==="user"?today():undefined} onChange={e=>F({fecha:e.target.value})}/></Fld>
+        <Fld l="Manguera ref."><input className="inp" value={form.mref} onChange={e=>F({mref:e.target.value})} placeholder="Nº manguera"/></Fld>
+        <Fld l="Goteros revisados"><input type="number" className="inp" min="0" value={form.rev} onChange={e=>F({rev:e.target.value})} placeholder="Total"/></Fld>
+        <Fld l="Goteros funcionando"><input type="number" className="inp" min="0" value={form.func} onChange={e=>F({func:e.target.value})} placeholder="Funcionando"/></Fld>
+        <Fld l="% directo (opcional)"><input type="number" className="inp" min="0" max="100" value={form.pct} onChange={e=>F({pct:e.target.value})} placeholder="ej: 87.5"/></Fld>
+        <Fld l="Observación"><input className="inp" value={form.obs} onChange={e=>F({obs:e.target.value})}/></Fld>
+        <Fld l="Estado labor"><select className="inp" value={form.estado||"terminado"} onChange={e=>F({estado:e.target.value})}><option value="terminado">✅ Turno completo</option><option value="pendiente">⏳ Pendiente</option></select></Fld>
+      </div>
+      {cv&&<div style={{marginTop:8,padding:"10px 14px",background:"#0f172a",borderRadius:8,display:"flex",alignItems:"center",gap:12}}>
+        <span style={{fontSize:36,fontWeight:900,color:cuC(parseFloat(cv))}}>{cv}%</span>
+        <span style={{color:"#94a3b8",fontSize:13}}>{parseFloat(cv)>=85?"✅ Excelente":parseFloat(cv)>=70?"🟡 Aceptable":"❌ Deficiente"}</span>
+      </div>}
+      <div style={{display:"flex",gap:8,marginTop:10}}>
+        <button className="btn-primary" onClick={submit}>{editId?"💾 Actualizar":"✅ Guardar"}</button>
+        {editId&&<button className="btn-secondary" onClick={()=>{setForm(blank);setEditId(null);}}>Cancelar</button>}
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-title">📋 Historial ({sorted.length})</div>
+      <div style={{overflowX:"auto"}}>
+        <table className="tbl">
+          <thead><tr><th>EQ/TR</th><th>Fecha</th><th>Rev.</th><th>Func.</th><th>C.U.</th><th>Estado</th><th>Usuario</th><th>Acc.</th></tr></thead>
+          <tbody>{sorted.map(c=><tr key={c.id}>
+            <td style={{fontWeight:700}}>{c.eqtr}</td><td>{fmt(c.fecha)}</td>
+            <td>{c.rev||"—"}</td><td>{c.func||"—"}</td>
+            <td><span style={{fontWeight:900,fontSize:15,color:cuC(c.cu)}}>{c.cu}%</span></td>
+            <td><span className="badge" style={{background:c.estado==="pendiente"?"#b45309":"#15803d",fontSize:10}}>{c.estado==="pendiente"?"⏳":"✅"}</span></td>
+            <td style={{color:"#94a3b8",fontSize:11}}>{c._usuario||"—"}</td>
+            <td><div style={{display:"flex",gap:3}}>
+              <button className="btn-ico" style={{background:"#1e3a5f",color:"#7dd3fc"}} onClick={()=>setDetail(c)}>👁</button>
+              {canEdit(c.fecha)&&<button className="btn-ico" style={{background:"#312e81",color:"#a5b4fc"}} onClick={()=>{setForm({...c,rev:c.rev?.toString(),func:c.func?.toString()});setEditId(c.id);}}>✏️</button>}
+              {role==="admin"&&<button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5"}} onClick={()=>deleteRecord("cu",c.id,setCu)}>🗑</button>}
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    {detail&&<Modal onClose={()=>setDetail(null)}>
+      <div style={{textAlign:"center",padding:"8px 0 12px"}}><div style={{fontSize:44,fontWeight:900,color:cuC(detail.cu)}}>{detail.cu}%</div><div style={{color:"#94a3b8",fontSize:12}}>{detail.cu>=85?"✅ Excelente":detail.cu>=70?"🟡 Aceptable":"❌ Deficiente"}</div></div>
+      <DRow title={`📐 C.U. — ${detail.eqtr}`} rows={[["EQ/TR",detail.eqtr],["Fecha",fmt(detail.fecha)],["Manga Ref.",detail.mref||"—"],["Revisados",detail.rev],["Funcionando",detail.func],["C.U.",detail.cu+"%"],["Registrado por",detail._usuario||"—"],["Observación",detail.obs||"—"]]}/>
+    </Modal>}
+  </div>;
+}
+
+// ════════════════════════════════════════════
+// COMPONENTES UTILITARIOS
+// ════════════════════════════════════════════
+function KPI({v,l,c,i}){return <div className="kpi-card" style={{borderTop:`3px solid ${c}`}}><div style={{fontSize:20}}>{i}</div><div className="kpi-val" style={{color:c}}>{v}</div><div className="kpi-label">{l}</div></div>;}
+function Fld({l,children}){return <label className="field">{l}{children}</label>;}
+function Modal({children,onClose}){return <div className="modal-bg" onClick={onClose}><div className="modal-card" onClick={e=>e.stopPropagation()}>{children}<button className="btn-secondary" style={{width:"100%",marginTop:12}} onClick={onClose}>Cerrar</button></div></div>;}
+function DRow({title,rows}){return <><div style={{fontWeight:800,fontSize:14,color:"#e2e8f0",marginBottom:10}}>{title}</div><table className="detail-tbl"><tbody>{rows.map(([k,v])=><tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table></>;}
+function ConfirmBox({msg,onOk,onCancel}){return <div className="confirm-overlay"><div className="confirm-box"><div style={{fontSize:32,marginBottom:8}}>⚠️</div><p style={{color:"#e2e8f0",marginBottom:16,fontSize:14}}>{msg}</p><div style={{display:"flex",gap:8,justifyContent:"center"}}><button className="btn-danger" onClick={onOk}>Sí, eliminar</button><button className="btn-secondary" onClick={onCancel}>Cancelar</button></div></div></div>;}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
