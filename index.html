@@ -455,7 +455,13 @@ function isToday(f){return f===today();}
 function ddiff(from,to){if(!from)return null;return Math.floor((new Date(to)-new Date(from))/86400000);}
 function fmt(d){if(!d)return"—";const[y,m,dd]=d.split("-");return`${dd}/${m}/${y}`;}
 function fmtTs(ts){if(!ts)return"—";const d=new Date(ts);return`${d.getDate().toString().padStart(2,"0")}/${(d.getMonth()+1).toString().padStart(2,"0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;}
-function getLastReset(eqtr,purgas){return purgas.filter(p=>p.eqtr===eqtr&&RESET_TIPOS.includes(p.tipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]||null;}
+function getLastReset(eqtr,purgas){
+  return purgas.filter(p=>p.eqtr===eqtr&&(
+    p.tipo==="purga"||
+    p.tipo==="instalación de flushing"||
+    (p.tipo==="purga (pig)"&&p.estado==="terminado")
+  )).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]||null;
+}
 function dColor(d){if(d===null)return"#64748b";if(d>30)return"#ef4444";if(d>20)return"#f97316";if(d>10)return"#eab308";return"#22c55e";}
 function dLabel(d){if(d===null)return"Sin datos";if(d>30)return"⚠️ Crítico";if(d>20)return"🟠 Alto";if(d>10)return"🟡 Medio";return"✅ OK";}
 function tipoBg(t){return t.includes("pig")?"#7c3aed":t.includes("flushing")?"#0369a1":"#065f46";}
@@ -656,7 +662,7 @@ function App(){
       {view==="dashboard"&&<Dashboard purgas={purgas} mangueras={mangueras} flushing={flushing} recojo={recojo} tendido={tendido} cu={cu} agoste={agoste} setAgoste={setAgoste}/>}
       {view==="purga"&&<PurgaView purgas={purgas} setPurgas={setPurgas} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord} currentUser={currentUser} mangueras={mangueras}/>}
       {view==="mangueras"&&<MangView mangueras={mangueras} setMangueras={setMangueras} purgas={purgas} role={role} showToast={showToast} currentUser={currentUser} save={save} deleteRecord={deleteRecord}/>}
-      {view==="flushing"&&<FlushView flushing={flushing} setFlushing={setFlushing} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord} showToast={showToast} mangueras={mangueras} setMangueras={setMangueras}/>}
+      {view==="flushing"&&<FlushView flushing={flushing} setFlushing={setFlushing} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord} showToast={showToast} mangueras={mangueras} setMangueras={setMangueras} purgas={purgas} setPurgas={setPurgas}/>}
       {view==="recojo"&&<RecojoView recojo={recojo} setRecojo={setRecojo} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
       {view==="tendido"&&<TendidoView tendido={tendido} setTendido={setTendido} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
       {view==="cu"&&<CUView cu={cu} setCu={setCu} role={role} canEdit={canEdit} save={save} deleteRecord={deleteRecord}/>}
@@ -933,12 +939,21 @@ function AdminView({usuarios,setUsuarios,purgas,flushing,recojo,tendido,cu,showT
 // ════════════════════════════════════════════
 function Dashboard({purgas,mangueras,flushing,recojo,tendido,cu,agoste,setAgoste}){
   const[grp,setGrp]=useState("todos");
+  const[flushFilt,setFlushFilt]=useState("todos");
   const tod=today();
-  const traza=ALL_EQTR.map(eqtr=>{const lr=getLastReset(eqtr,purgas);const dias=lr?ddiff(lr.fecha,tod):null;const esAgoste=agoste&&agoste.has(eqtr);return{eqtr,dias,lr,mangs:mangueras[eqtr]||0,pend:lr&&lr.estado==="pendiente",esAgoste};});
+  const traza=ALL_EQTR.map(eqtr=>{
+    const lr=getLastReset(eqtr,purgas);
+    const dias=lr?ddiff(lr.fecha,tod):null;
+    const esAgoste=agoste&&agoste.has(eqtr);
+    const tieneFlushing=flushing&&flushing.some(f=>f.eqtr===eqtr&&f.tipo==="instalación"&&!f.recogido);
+    const lastFlush=flushing&&[...flushing].filter(f=>f.eqtr===eqtr&&f.tipo==="instalación").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+    return{eqtr,dias,lr,mangs:mangueras[eqtr]||0,pend:lr&&lr.estado==="pendiente",esAgoste,tieneFlushing,lastFlush};
+  });
   // Filtrar: si está en AGOSTE no aparece en trazabilidad
   const trazaActiva=traza.filter(t=>!t.esAgoste);
   const grupos=["todos",...new Set(ALL_EQTR.map(e=>e.split(".")[0]))];
-  const filtered=grp==="todos"?trazaActiva:trazaActiva.filter(t=>t.eqtr.startsWith(grp+"."));
+  const filteredBase=grp==="todos"?trazaActiva:trazaActiva.filter(t=>t.eqtr.startsWith(grp+"."));
+  const filtered=flushFilt==="con"?filteredBase.filter(t=>t.tieneFlushing):flushFilt==="sin"?filteredBase.filter(t=>!t.tieneFlushing):filteredBase;
   const agosteLista=traza.filter(t=>t.esAgoste);
   async function toggleAgoste(eqtr){
     const newSet=new Set(agoste);
@@ -958,16 +973,22 @@ function Dashboard({purgas,mangueras,flushing,recojo,tendido,cu,agoste,setAgoste
       <KPI v={flushActivo} l="Flushing activo" c="#0891b2" i="💧"/>
       <KPI v={purgas.length} l="Total purgas" c="#8b5cf6" i="🚿"/>
     </div>
-    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
       {grupos.map(g=><button key={g} className={`chip${grp===g?" active":""}`} onClick={()=>setGrp(g)}>{g==="todos"?"Todos":g}</button>)}
+    </div>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10,alignItems:"center"}}>
+      <span style={{fontSize:11,color:"#64748b",fontWeight:700}}>💧</span>
+      <button onClick={()=>setFlushFilt("todos")} style={{padding:"4px 12px",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",border:"none",background:flushFilt==="todos"?"#6366f1":"#1e293b",color:flushFilt==="todos"?"#fff":"#94a3b8"}}>Todos ({trazaActiva.length})</button>
+      <button onClick={()=>setFlushFilt("con")} style={{padding:"4px 12px",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",border:"none",background:flushFilt==="con"?"#0369a1":"#1e293b",color:flushFilt==="con"?"#fff":"#94a3b8"}}>💧 Con flushing ({trazaActiva.filter(t=>t.tieneFlushing).length})</button>
+      <button onClick={()=>setFlushFilt("sin")} style={{padding:"4px 12px",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",border:"none",background:flushFilt==="sin"?"#334155":"#1e293b",color:flushFilt==="sin"?"#fff":"#94a3b8"}}>🚿 Sin flushing ({trazaActiva.filter(t=>!t.tieneFlushing).length})</button>
     </div>
     <div className="card">
       <div className="card-title">📅 Trazabilidad — Días sin Purga</div>
       <div style={{overflowX:"auto"}}>
         <table className="tbl">
-          <thead><tr><th>EQ/TR</th><th>Último reset</th><th>Tipo</th><th>Días</th><th>Estado</th><th>🔴</th><th>Acción</th></tr></thead>
+          <thead><tr><th>EQ/TR</th><th>Último reset</th><th>Tipo</th><th>Días</th><th>Estado</th><th>🔴</th><th>💧</th><th>Acción</th></tr></thead>
           <tbody>
-            {[...filtered].sort((a,b)=>(b.dias??-1)-(a.dias??-1)).map(({eqtr,dias,lr,mangs,pend,esAgoste})=>(
+            {[...filtered].sort((a,b)=>(b.dias??-1)-(a.dias??-1)).map(({eqtr,dias,lr,mangs,pend,esAgoste,tieneFlushing,lastFlush})=>(
               <tr key={eqtr} style={{background:dias>30?"#45090a18":"transparent"}}>
                 <td style={{fontWeight:700}}>{eqtr}</td>
                 <td>{lr?fmt(lr.fecha):<span style={{color:"#475569"}}>—</span>}</td>
@@ -976,9 +997,10 @@ function Dashboard({purgas,mangueras,flushing,recojo,tendido,cu,agoste,setAgoste
                   <span style={{fontWeight:800,fontSize:16,color:dColor(dias),minWidth:26}}>{dias}</span>
                   <div className="bar-bg" style={{flex:1}}><div className="bar-fill" style={{background:dColor(dias),width:`${Math.min(100,(dias/60)*100)}%`}}/></div>
                 </div>:<span style={{color:"#475569",fontSize:11}}>—</span>}</td>
-                <td><span className="badge" style={{background:dias===null?"#1e293b":dias>30?"#7f1d1d":dias>20?"#7c2d12":dias>10?"#713f12":"#14532d",fontSize:10}}>{dLabel(dias)}</span>{pend&&<span className="badge" style={{background:"#b45309",fontSize:9,marginLeft:2}}>⏳Pend</span>}</td>
+                <td><span className="badge" style={{background:dias===null?"#1e293b":dias>30?"#7f1d1d":dias>20?"#7c2d12":dias>10?"#713f12":"#14532d",fontSize:10}}>{dLabel(dias)}</span>{pend&&<span className="badge" style={{background:"#b45309",fontSize:9,marginLeft:2}}>⏳</span>}</td>
                 <td><span style={{fontWeight:700,color:mangs>0?"#f87171":"#4ade80"}}>{mangs}</span></td>
-                <td><button className="btn-ico" style={{background:"#1e3a5f",color:"#fbbf24",fontSize:10,padding:"3px 8px"}} onClick={()=>toggleAgoste(eqtr)}>🌿 Agoste</button></td>
+                <td>{tieneFlushing?<span className="badge" style={{background:"#0369a1",fontSize:9}}>💧{lastFlush?fmt(lastFlush.fecha):""}</span>:<span style={{color:"#334155",fontSize:11}}>—</span>}</td>
+                <td><button className="btn-ico" style={{background:"#1e3a5f",color:"#fbbf24",fontSize:10,padding:"3px 6px"}} onClick={()=>toggleAgoste(eqtr)}>🌿</button></td>
               </tr>
             ))}
           </tbody>
@@ -1554,7 +1576,7 @@ function MangView({mangueras,setMangueras,purgas,role,showToast,currentUser,save
 // ════════════════════════════════════════════
 // FLUSHING
 // ════════════════════════════════════════════
-function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToast,mangueras,setMangueras}){
+function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToast,mangueras,setMangueras,purgas,setPurgas}){
   const blank={eqtr:"9.1",fecha:today(),tipo:"instalación",obs:"",estado:"terminado",parcelas_flushing:[],mangueras_reparadas:0};
   const[form,setForm]=useState(blank);
   const[detail,setDetail]=useState(null);
@@ -1562,7 +1584,21 @@ function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToas
 
   async function submit(){
     const item={id:uid(),...form,recogido:form.tipo==="recojo",fechaRecojo:form.tipo==="recojo"?form.fecha:null};
-    await save("flushing",item,setFlushing);setForm(blank);
+    await save("flushing",item,setFlushing);
+    // Si instalación terminada: reiniciar trazabilidad de días y mangueras a 0
+    if(form.tipo==="instalación"&&form.estado==="terminado"){
+      const resetItem={id:uid(),eqtr:form.eqtr,fecha:form.fecha,tipo:"instalación de flushing",
+        parcela:"",inhoff:"",promedio:"",caudal:0,caudal_final:"",frecuencia:"",
+        mangueras_no_riego:0,estado:"terminado",purga_parcelas:[],pig_parcelas:[],
+        _usuario:form._usuario||"",_ts:new Date().toISOString()};
+      await dbPut("purgas",resetItem);await fbPut("purgas",resetItem);
+      setPurgas&&setPurgas(prev=>[...prev,resetItem]);
+      // Resetear mangueras a 0
+      await dbPut("mangueras",{id:form.eqtr,count:0});
+      await fbPut("mangueras",{id:form.eqtr,count:0});
+      setMangueras&&setMangueras(prev=>({...prev,[form.eqtr]:0}));
+    }
+    setForm(blank);
   }
   async function marcar(id){
     if(role!=="admin"){showToast("Solo el admin puede hacer esto","warn");return;}
@@ -1595,16 +1631,19 @@ function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToas
       <div className="card-title">✅ Con Flushing Instalado ({instalados.length})</div>
       {instalados.length===0?<p style={{color:"#475569",fontSize:13}}>Sin flushing activo.</p>:
         <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-          {instalados.map(f=><div key={f.id} style={{background:"#082f49",borderRadius:10,padding:"10px 14px",border:"1px solid #0369a1",cursor:"pointer",minWidth:110}} onClick={()=>setDetail(f)}>
-            <div style={{fontWeight:800,color:"#38bdf8",fontSize:15}}>{f.eqtr}</div>
-            <div style={{fontSize:11,color:"#94a3b8"}}>{fmt(f.fecha)}</div>
-            <div style={{fontSize:11,color:"#64748b"}}>{ddiff(f.fecha,today())}d instalado</div>
-            <div style={{fontSize:10,color:"#475569"}}>{f._usuario||""}</div>
-            {role==="admin"&&<div style={{display:"flex",gap:4,marginTop:6}}>
-              <button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();marcar(f.id);}}>Recogido</button>
-              <button className="btn-ico" style={{background:"#450a0a",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();deleteRecord("flushing",f.id,setFlushing);}}>🗑</button>
-            </div>}
-          </div>)}
+          {instalados.map(f=>{
+            const totalFlush=(f.parcelas_flushing||[]).reduce((a,p)=>a+(Number(p.cantidad)||1),0)||(f.parcelas_flushing||[]).length||1;
+            return <div key={f.id} style={{background:"#082f49",borderRadius:10,padding:"10px 14px",border:"1px solid #0369a1",cursor:"pointer",minWidth:120}} onClick={()=>setDetail(f)}>
+              <div style={{fontWeight:800,color:"#38bdf8",fontSize:16}}>{f.eqtr}</div>
+              <div style={{fontSize:13,color:"#7dd3fc",fontWeight:700}}>{totalFlush} flushing</div>
+              <div style={{fontSize:11,color:"#94a3b8"}}>{fmt(f.fecha)} · {ddiff(f.fecha,today())}d</div>
+              <div style={{fontSize:10,color:"#475569",marginTop:2}}>👆 Ver detalle</div>
+              {role==="admin"&&<div style={{display:"flex",gap:4,marginTop:6}}>
+                <button className="btn-ico" style={{background:"#7f1d1d",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();marcar(f.id);}}>Recogido</button>
+                <button className="btn-ico" style={{background:"#450a0a",color:"#fca5a5",fontSize:10,padding:"3px 6px"}} onClick={e=>{e.stopPropagation();deleteRecord("flushing",f.id,setFlushing);}}>🗑</button>
+              </div>}
+            </div>;
+          })}
         </div>}
     </div>
     <div className="card">
@@ -1626,8 +1665,22 @@ function FlushView({flushing,setFlushing,role,canEdit,save,deleteRecord,showToas
         ["EQ/TR",detail.eqtr],["F. Instalación",fmt(detail.fecha)],["Tipo",detail.tipo],
         ["Estado",detail.recogido?"Recogido":"Instalado"],["F. Recojo",detail.fechaRecojo?fmt(detail.fechaRecojo):"—"],
         ["Días instalado",ddiff(detail.fecha,detail.fechaRecojo||today())+"d"],
+        ["Total flushing",(detail.parcelas_flushing||[]).reduce((a,p)=>a+(Number(p.cantidad)||1),0)||"—"],
         ["Registrado por",detail._usuario||"—"],["Observación",detail.obs||"—"],
       ]}/>
+      {(detail.parcelas_flushing||[]).length>0&&<div style={{marginTop:12}}>
+        <div style={{fontSize:11,color:"#0891b2",fontWeight:700,marginBottom:8,textTransform:"uppercase"}}>💧 Detalle por parcela</div>
+        <div style={{display:"flex",flexDirection:"column",gap:4}}>
+          {(detail.parcelas_flushing||[]).map((p,i)=><div key={i} style={{background:"#082f49",borderRadius:7,padding:"7px 12px",display:"flex",justifyContent:"space-between",border:"1px solid #0369a1"}}>
+            <span style={{fontWeight:700,color:"#e2e8f0"}}>Parcela {p.parcela}</span>
+            <span style={{color:"#38bdf8",fontWeight:700}}>{p.cantidad} flushing</span>
+          </div>)}
+          <div style={{background:"#0c4a6e",borderRadius:7,padding:"8px 12px",display:"flex",justifyContent:"space-between",border:"2px solid #0369a1"}}>
+            <span style={{color:"#7dd3fc",fontWeight:700}}>TOTAL</span>
+            <span style={{color:"#fff",fontWeight:900,fontSize:16}}>{(detail.parcelas_flushing||[]).reduce((a,p)=>a+(Number(p.cantidad)||1),0)} flushing</span>
+          </div>
+        </div>
+      </div>}
     </Modal>}
   </div>;
 }
